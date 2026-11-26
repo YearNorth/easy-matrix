@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>it</string>
+<key>CFBundleExecutable</key><string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+<key>CFBundleIdentifier</key><string>${MACOSX_BUNDLE_GUI_IDENTIFIER}</string>
+<key>CFBundleName</key><string>EasyMatrix</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>${MACOSX_BUNDLE_SHORT_VERSION_STRING}</string>
+<key>CFBundleVersion</key><string>${MACOSX_BUNDLE_BUNDLE_VERSION}</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<!-- Capture cards and cameras go through the macOS camera permission. -->
+<key>NSCameraUsageDescription</key>
+<string>EasyMatrix usa le schede di acquisizione e le videocamere come ingressi della matrice.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>EasyMatrix apre le schede di acquisizione, che espongono anche un ingresso audio.</string>
+<!-- NDI uses mDNS: macOS 15 asks for the Local Network permission. -->
+<key>NSLocalNetworkUsageDescription</key>
+<string>EasyMatrix riceve e invia video NDI sulla rete locale.</string>
+<key>NSBonjourServices</key>
+<array><string>_ndi._tcp</string></array>
+</dict></plist>

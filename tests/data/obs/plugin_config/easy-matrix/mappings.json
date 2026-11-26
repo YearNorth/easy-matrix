@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "mappings": [
+    {
+      "displayId": "window:2",
+      "fit": "fill",
+      "area": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "crop": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "windowWidth": 1280,
+      "windowHeight": 720,
+      "autoRestart": false,
+      "label": "Monitor"
+    }
+  ]
+}

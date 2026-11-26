@@ -1,0 +1,133 @@
+{
+  "name": "Prova",
+  "resolution": {
+    "x": 1280,
+    "y": 720
+  },
+  "sources": [
+    {
+      "id": "scene",
+      "versioned_id": "scene",
+      "name": "Main",
+      "uuid": "scene-main",
+      "settings": {
+        "items": []
+      }
+    },
+    {
+      "id": "group",
+      "versioned_id": "group",
+      "name": "Gruppo",
+      "uuid": "group-1",
+      "settings": {}
+    },
+    {
+      "id": "color_source",
+      "versioned_id": "color_source_v3",
+      "name": "Rosso",
+      "uuid": "color-red",
+      "settings": {
+        "color": 4278190335,
+        "width": 640,
+        "height": 360
+      }
+    },
+    {
+      "id": "color_source",
+      "versioned_id": "color_source",
+      "name": "Bianco",
+      "uuid": "color-white",
+      "settings": {}
+    },
+    {
+      "id": "color_source",
+      "versioned_id": "color_source_v3",
+      "name": "Grigio",
+      "uuid": "color-grey",
+      "settings": {}
+    },
+    {
+      "id": "ndi_source",
+      "versioned_id": "ndi_source",
+      "name": "Cam",
+      "uuid": "ndi-cam",
+      "settings": {
+        "ndi_source_name": "HOST (Cam)"
+      }
+    },
+    {
+      "id": "ndi_source",
+      "versioned_id": "ndi_source",
+      "name": "NDI vuoto",
+      "uuid": "ndi-empty",
+      "settings": {}
+    },
+    {
+      "id": "av_capture_input",
+      "versioned_id": "av_capture_input_v2",
+      "name": "Cattura",
+      "uuid": "cap-mac",
+      "settings": {
+        "device": "uid-1",
+        "device_name": "Cam Link"
+      }
+    },
+    {
+      "id": "dshow_input",
+      "versioned_id": "dshow_input",
+      "name": "Win cam",
+      "uuid": "cap-win",
+      "settings": {
+        "video_device_id": "Cam Link 4K:\\\\?\\usb#vid_0fd9"
+      }
+    },
+    {
+      "id": "decklink-input",
+      "versioned_id": "decklink-input",
+      "name": "DeckLink",
+      "uuid": "cap-dl",
+      "settings": {
+        "device_name": "DeckLink Mini Recorder"
+      }
+    },
+    {
+      "id": "ffmpeg_source",
+      "versioned_id": "ffmpeg_source",
+      "name": "Clip",
+      "uuid": "file-clip",
+      "settings": {
+        "local_file": "/media/clip.mp4",
+        "looping": true
+      }
+    },
+    {
+      "id": "ffmpeg_source",
+      "versioned_id": "ffmpeg_source",
+      "name": "Stream",
+      "uuid": "file-net",
+      "settings": {
+        "is_local_file": false,
+        "input": "rtmp://server/live"
+      }
+    },
+    {
+      "id": "image_source",
+      "versioned_id": "image_source",
+      "name": "Logo",
+      "uuid": "image-logo",
+      "settings": {
+        "file": "/media/logo.png"
+      }
+    },
+    {
+      "id": "coreaudio_input_capture",
+      "versioned_id": "coreaudio_input_capture",
+      "name": "Mic",
+      "uuid": "audio-mic",
+      "settings": {}
+    }
+  ],
+  "modules": {
+    "easy-matrix": "{\"version\":1,\"viewMode\":\"matrix\",\"presetLayout\":\"list\",\"outputsExpanded\":false,\"takeMode\":true,\"transition\":\"Fade\",\"transitionDuration\":300,\"routes\":[{\"displayId\":\"screen-a\",\"displayName\":\"Display A\",\"sourceUuid\":\"program\",\"sourceName\":\"Follow Program\",\"black\":false},{\"displayId\":\"window:1\",\"displayName\":\"Finestra 1\",\"sourceUuid\":\"scene-main\",\"sourceName\":\"Main\",\"black\":false},{\"displayId\":\"window:2\",\"displayName\":\"Finestra 2\",\"sourceUuid\":\"ndi-cam\",\"sourceName\":\"Cam\",\"black\":true},{\"displayId\":\"window:3\",\"displayName\":\"Finestra 3\",\"sourceUuid\":\"image-logo\",\"sourceName\":\"Logo\",\"black\":false},{\"displayId\":\"window:4\",\"displayName\":\"Finestra 4\",\"sourceUuid\":\"gone\",\"sourceName\":\"Vecchia\",\"black\":false}],\"presets\":[{\"name\":\"P1\",\"routes\":[{\"displayId\":\"screen-a\",\"displayName\":\"Display A\",\"sourceUuid\":\"program\",\"sourceName\":\"Follow Program\",\"black\":false},{\"displayId\":\"window:1\",\"displayName\":\"Finestra 1\",\"sourceUuid\":\"color-red\",\"sourceName\":\"Rosso\",\"black\":false}]}]}"
+  }
+}

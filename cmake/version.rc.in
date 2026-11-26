@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Giordano Fiacchini
+#include <winver.h>
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904b0"
+  BEGIN
+   VALUE "CompanyName", "YearNorth\0"
+   VALUE "FileDescription", "EasyMatrix OBS plugin by YearNorth\0"
+   VALUE "FileVersion", "@PROJECT_VERSION@\0"
+   VALUE "InternalName", "easy-matrix\0"
+   VALUE "LegalCopyright", "Copyright (C) 2026 YearNorth, Giordano Fiacchini. GPL-2.0-or-later\0"
+   VALUE "OriginalFilename", "easy-matrix.dll\0"
+   VALUE "ProductName", "EasyMatrix\0"
+   VALUE "ProductVersion", "@PROJECT_VERSION@\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

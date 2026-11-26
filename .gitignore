@@ -1,0 +1,10 @@
+.deps
+build*/
+release/
+.DS_Store
+CMakeUserPresets.json
+*.user
+__pycache__/
+# Written by the laboratory when it loads the text-freetype2 module from the build folder.
+text-freetype2/
+

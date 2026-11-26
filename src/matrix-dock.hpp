@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Giordano Fiacchini
+#pragma once
+#include "matrix-controller.hpp"
+#include <QWidget>
+
+class QButtonGroup;
+class QComboBox;
+class QDialog;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QProgressBar;
+class QPushButton;
+class QScrollArea;
+class QSpinBox;
+class QStackedWidget;
+class QTabBar;
+class QTableWidget;
+class QTimer;
+class QToolButton;
+class QVBoxLayout;
+
+namespace matrix {
+class MatrixDock final : public QWidget {
+  Q_OBJECT
+public:
+  explicit MatrixDock(MatrixController *controller, QWidget *parent = nullptr);
+  // These ask for confirmation when something would be lost.
+  void requestSavePreset(const QString &name);
+  void requestDeleteSelectedPreset();
+  void requestRemoveOutput(const QString &displayId);
+  void requestOutputSettings(const QString &displayId);
+  void showCanvasEditor();
+  void showWideSceneEditor();
+  void showMultiviewEditor();
+  // The Informazioni dialog: author, licence and the donation link. Not shown: see showAbout().
+  QDialog *createAboutDialog();
+protected:
+  void changeEvent(QEvent *event) override;
+  void showEvent(QShowEvent *event) override;
+private:
+  void refreshIcons();
+  void rebuildMatrix();
+  void rebuildOutputs();
+  void updateRoutes();
+  void updatePresets();
+  void updatePresetMarks();
+  void applyView();
+  void updateOutputsVisibility();
+  void updateTake();
+  void showMultiviewMenu();
+  void showPatternMenu();
+  void showOptionsMenu();
+  void showAbout();
+  void doTake();
+  void askPresetName();
+  void loadPresetInPreview();
+  void activateCell(int row, int column);
+  MatrixController *controller_;
+  QStackedWidget *pages_;
+  QTabBar *modeTabs_ = nullptr;
+  QPushButton *listLayout_;
+  QPushButton *gridLayout_;
+  QButtonGroup *layouts_;
+  QTableWidget *table_;
+  QListWidget *presetList_;
+  QLineEdit *search_;
+  int typeFilter_ = 0; // 0 all inputs, 1 scenes only, 2 sources only.
+  QComboBox *presets_;
+  QPushButton *recall_;
+  QPushButton *loadPreview_;
+  QPushButton *loadPreviewFromList_;
+  QPushButton *remove_;
+  QPushButton *removeFromList_;
+  QToolButton *takeToggle_;
+  QToolButton *directToggle_;
+  QProgressBar *takeProgress_;
+  QTimer *takeTimer_;
+  QPushButton *transitionButton_;
+  QComboBox *transitions_;
+  QSpinBox *duration_;
+  QPushButton *take_;
+  QPushButton *discard_;
+  QWidget *takeBar_;
+  QPushButton *multiviewButton_;
+  QPushButton *patternButton_;
+  QPushButton *canvasButton_;
+  QPushButton *wideButton_;
+  QPushButton *optionsButton_;
+  QToolButton *outputsToggle_;
+  QScrollArea *outputsScroll_;
+  QLabel *notice_;
+  QTimer *noticeTimer_;
+  QVBoxLayout *outputs_;
+  QVector<QString> rows_;
+  QVector<QString> columns_;
+  QString versionText_; // "v0.9.2 · OBS 33.0.1", in the tooltip of Uscite.
+};
+} // namespace matrix
