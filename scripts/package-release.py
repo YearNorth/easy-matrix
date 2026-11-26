@@ -172,7 +172,7 @@ def main():
                                     "layout": "OBS 33 ProgramData / portable plugins"}
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     sums = "".join(f"{entry['sha256']}  {entry['file']}\n" for entry in entries)
-    sums += f"{hashlib.sha256(manifest_path.read_bytes()).hexdigest()}  {manifest_path.name}\n"
+    # Only what is downloaded: the manifest stays here, for the next packaging run.
     (output / "SHA256SUMS.txt").write_text(sums)
     print(f"Verified packages ready in {output}")
 
