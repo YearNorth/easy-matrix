@@ -1,6 +1,6 @@
-# EasyMatrix 2.0 — user guide
+# EasyMatrix 2.1 — user guide
 
-Independent video routing for OBS Studio. EasyMatrix by YearNorth, by Giordano Fiacchini. Version 2.0.0, GPL-2.0-or-later.
+Independent video routing for OBS Studio. EasyMatrix by YearNorth, by Giordano Fiacchini. Version 2.1.0, GPL-2.0-or-later.
 
 EasyMatrix is **free and open source**: download it from the [GitHub releases](https://github.com/YearNorth/easy-matrix/releases/latest), use, modify and redistribute it under the GPL. It works offline, with no account and no activation; OBS sources that need the network still do. If you find it useful, you can support its development with an optional payment on the [EasyMatrix page](https://yearnorth.com/en/easymatrix) or with [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Before upgrading, export your scene collection and back up `plugin_config/easy-m
 
 ## macOS installation
 
-Extract `EasyMatrix-2.0.0-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
+Extract `EasyMatrix-2.1.0-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
 
 The standard package is **ad hoc signed and is not Apple notarized**. If macOS blocks it, verify the download's origin and checksum, then use **System Settings → Privacy & Security → Open Anyway**, if available. You can explicitly authorize just this copy with OBS closed:
 
@@ -24,7 +24,7 @@ This removes quarantine from this plugin and allows this unnotarized code to exe
 
 ## Windows installation
 
-Extract `EasyMatrix-2.0.0-Windows-x64.zip`, or `EasyMatrix-2.0.0-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
+Extract `EasyMatrix-2.1.0-Windows-x64.zip`, or `EasyMatrix-2.1.0-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
 
 When upgrading older packages, move **only** the old `easy-matrix.dll` out of `C:\Program Files\obs-studio\obs-plugins\64bit\`, or out of the old `plugins\easy-matrix\bin\64bit\` directory, and keep it as a backup. Restart OBS and open **Docks → EasyMatrix**.
 
@@ -34,8 +34,8 @@ For **portable OBS**, use `<OBS directory>\plugins\easy-matrix\easy-matrix.dll` 
 
 On a Windows ARM PC, pick the package that matches how OBS runs:
 
-- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.0.0-Windows-arm64.zip`.
-- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.0.0-Windows-x64.zip`.
+- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.1.0-Windows-arm64.zip`.
+- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.1.0-Windows-x64.zip`.
 
 To check, with OBS running: **Task Manager → Details**, right-click the column header → **Select columns → Architecture**; the `obs64.exe` row reads **ARM64** or **x64**. The wrong DLL is not loaded and the EasyMatrix dock does not appear. Both packages install to the same paths. The ARM64 DLL has been tested in native ARM64 OBS 33.0.1 on Windows 11 ARM in a virtual machine: see `COMPATIBILITY.md`.
 
@@ -44,6 +44,8 @@ To check, with OBS running: **Task Manager → Details**, right-click the column
 The interface currently uses Italian labels. Rows are scene/source inputs; columns are outputs. Clicking a crosspoint selects an input for one output without changing the main OBS Program. **Follow Program** follows the actual Program output, including transitions.
 
 Expand **Outputs** and press its output's play button. **+** adds a floating video window; the gear opens its label and mapping settings. **Esc** in a projector stops that output. Loading a collection or restarting OBS never starts projectors automatically.
+
+**Control-room screens.** In **Options**, under **Control-room screens**, tick the screens of the control room: OBS's (marked "OBS is here") and the multiview's. They leave the matrix, the outputs list, the automatic multiview and the lists of the canvas and layout editors, and never show an output: if one is running, EasyMatrix asks before stopping it. They stay available for a full-screen multiview. Routes and presets saved for that screen do not change: untick it and everything is back. The choice is not automatic, since OBS's window can move to another screen; it is this computer's choice, kept with the mappings. Hand-made multiview layouts stay as they are.
 
 Green means on air; orange indicates a pending TAKE or a warning; grey means stopped. A minimized window reads **Hidden**. The output row shows the current source and an arrow to the prepared source.
 

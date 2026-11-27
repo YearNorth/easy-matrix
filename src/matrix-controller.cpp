@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
 #include <QtDebug>
@@ -152,6 +153,7 @@ void MatrixController::setMappingStore(const QString &path)
     canvases_.clear();
     programColumn_ = false;
     multiviewOnTop_ = false;
+    controlScreens_.clear();
     tileDivisor_ = 2;
     tileHeight_ = 540;
   } else {
@@ -177,6 +179,10 @@ void MatrixController::setMappingStore(const QString &path)
         canvases_ = canvasesFromJson(object.value("canvases"));
         programColumn_ = object.value("programColumn").toBool();
         multiviewOnTop_ = object.value("multiviewOnTop").toBool();
+        controlScreens_.clear();
+        for (const auto &id : object.value("controlScreens").toArray())
+          if (!id.toString().isEmpty() && !controlScreens_.contains(id.toString()))
+            controlScreens_.append(id.toString());
         tileDivisor_ = unsigned(std::clamp(object.value("tileDivisor").toInt(2), 1, 4));
         tileHeight_ = unsigned(std::clamp(object.value("tileHeight").toInt(540), 0, 4320));
       }
@@ -221,6 +227,8 @@ void MatrixController::saveMappings()
     content.insert("programColumn", true);
   if (multiviewOnTop_)
     content.insert("multiviewOnTop", true);
+  if (!controlScreens_.isEmpty())
+    content.insert("controlScreens", QJsonArray::fromStringList(controlScreens_));
   if (tileDivisor_ != 2 || tileHeight_ != 540) {
     content.insert("tileDivisor", int(tileDivisor_));
     content.insert("tileHeight", int(tileHeight_));
@@ -710,6 +718,22 @@ void MatrixController::setTileQuality(unsigned divisor, unsigned maxHeight)
   updateMultiview();
   Q_EMIT multiviewSignalsChanged(); // The editor's preview draws again too.
 }
+void MatrixController::setControlScreen(const QString &displayId, bool control)
+{
+  if (shuttingDown_ || displayId.isEmpty() || control == isControlScreen(displayId))
+    return;
+  if (control) {
+    // Nothing goes on air in the control room: an output running there stops, and stays stopped.
+    if (auto *o = output(displayId); o && (o->projector || o->restartPending))
+      stop(displayId);
+    controlScreens_.append(displayId);
+  } else {
+    controlScreens_.removeAll(displayId);
+  }
+  mappingTimer_.start();
+  Q_EMIT topologyChanged();
+  Q_EMIT routesChanged();
+}
 void MatrixController::setMultiviewOnTop(bool onTop)
 {
   if (shuttingDown_ || onTop == multiviewOnTop_)
@@ -753,7 +777,7 @@ QVector<MatrixController::ViewItem> MatrixController::multiviewItems() const
   for (const auto &c : canvases_)
     picture(c.id, c.name);
   for (auto *o : outputs())
-    if (!canvasOf(o->assignment.displayId))
+    if (!canvasOf(o->assignment.displayId) && !isControlScreen(o->assignment.displayId))
       picture(o->assignment.displayId, outputTitle(o->assignment.displayId));
   if (engine_->hasProgram()) {
     items.append({ViewContent::ObsProgram, {}, text("View.ObsProgram"), ViewItem::Obs});
@@ -855,6 +879,8 @@ MultiviewPlan MatrixController::multiviewPlan(const ViewLayout *layout) const
     for (auto *o : outputs()) {
       if (const auto *c = canvasOf(o->assignment.displayId); c && !c->members.isEmpty() && output(c->members.front().displayId))
         continue; // In its canvas's tile.
+      if (isControlScreen(o->assignment.displayId))
+        continue; // The control room's own screen: nothing on air to watch.
       const QString name = outputTitle(o->assignment.displayId);
       MultiviewTile tile;
       tile.channel = o->video.get();
@@ -1125,8 +1151,8 @@ void MatrixController::start(const QString &id)
   }
   auto *o = output(id);
   const bool floating = isWindowOutput(id);
-  if (!o || (!o->screen && !floating) || o->projector || shuttingDown_)
-    return;
+  if (!o || (!o->screen && !floating) || o->projector || shuttingDown_ || isControlScreen(id))
+    return; // A control-room screen never shows an output.
   if (!floating && multiview_ && multiviewScreenPtr_ && o->screen == multiviewScreenPtr_) {
     Q_EMIT message(text("Output.MultiviewThere").arg(o->assignment.displayName));
     return;

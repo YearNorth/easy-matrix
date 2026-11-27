@@ -1,6 +1,6 @@
-# EasyMatrix 2.0 — guida utente
+# EasyMatrix 2.1 — guida utente
 
-Plugin video per OBS Studio. EasyMatrix by YearNorth, di Giordano Fiacchini. Versione 2.0.0, GPL-2.0-or-later.
+Plugin video per OBS Studio. EasyMatrix by YearNorth, di Giordano Fiacchini. Versione 2.1.0, GPL-2.0-or-later.
 
 EasyMatrix è **gratuito e open source**: lo scarichi dalle [release su GitHub](https://github.com/YearNorth/easy-matrix/releases/latest), lo usi, lo modifichi e lo ridistribuisci secondo la GPL. Funziona anche offline, senza account e senza attivazione; questo non rende offline le sorgenti OBS che richiedono la rete. Se ti è utile puoi sostenerne lo sviluppo con un pagamento facoltativo dalla [pagina di EasyMatrix](https://yearnorth.com/it/easymatrix) o con [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Conserva una copia della collezione da **Collezione scene → Esporta** e di `pl
 
 ## Installazione Mac
 
-1. Estrai `EasyMatrix-2.0.0-macOS-arm64.zip`.
+1. Estrai `EasyMatrix-2.1.0-macOS-arm64.zip`.
 2. In Finder apri **Vai → Vai alla cartella…** e inserisci `~/Library/Application Support/obs-studio/plugins/`.
 3. Crea `plugins` se manca e copia al suo interno `easy-matrix.plugin`, sostituendo la vecchia copia dopo averla conservata altrove.
 4. Riavvia OBS e apri **Pannelli / Docks → EasyMatrix**. Il pulsante **i** mostra la versione.
@@ -27,7 +27,7 @@ Questo rimuove la quarantena dal solo plugin e consente l'esecuzione di questo c
 
 ## Installazione Windows
 
-1. Estrai `EasyMatrix-2.0.0-Windows-x64.zip`, oppure `EasyMatrix-2.0.0-Windows-arm64.zip` per OBS ARM64 nativo.
+1. Estrai `EasyMatrix-2.1.0-Windows-x64.zip`, oppure `EasyMatrix-2.1.0-Windows-arm64.zip` per OBS ARM64 nativo.
 2. Apri `%ProgramData%\obs-studio\plugins\` da Esplora file, creando le cartelle mancanti.
 3. Copia la cartella `easy-matrix` al suo interno. Il risultato deve essere `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`. La sottocartella `data` è accanto alla DLL.
 4. Se aggiorni una vecchia versione installata in `C:\Program Files\obs-studio\obs-plugins\64bit\`, sposta **solo** `easy-matrix.dll` fuori da quella cartella, conservandola come backup. Rimuovi anche un'eventuale vecchia copia in `plugins\easy-matrix\bin\64bit\`. Possono servire permessi amministrativi.
@@ -41,8 +41,8 @@ La DLL non ha firma Authenticode. Non copiare DLL Qt o libobs da Internet o dall
 
 Su un PC Windows ARM scegli il pacchetto in base a come gira OBS:
 
-- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.0.0-Windows-arm64.zip`.
-- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.0.0-Windows-x64.zip`.
+- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.1.0-Windows-arm64.zip`.
+- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.1.0-Windows-x64.zip`.
 
 Per verificarlo, con OBS aperto: **Gestione attività → Dettagli**, clic destro sull'intestazione delle colonne → **Seleziona colonne → Architettura**; la riga `obs64.exe` indica **ARM64** o **x64**. La DLL sbagliata non viene caricata e il pannello EasyMatrix non compare. I percorsi di installazione sono gli stessi per entrambi i pacchetti. La DLL ARM64 è stata collaudata in OBS 33.0.1 ARM64 nativo su Windows 11 ARM in macchina virtuale: vedi `COMPATIBILITY.md`.
 
@@ -51,6 +51,8 @@ Per verificarlo, con OBS aperto: **Gestione attività → Dettagli**, clic destr
 Le righe sono gli ingressi, le colonne le uscite. Un clic sceglie l'ingresso per quella uscita; non modifica il Program principale. **Follow Program** segue invece ciò che OBS manda in Program, transizioni comprese.
 
 Apri **Uscite** e premi il tasto play dell'uscita. Il pulsante **+** aggiunge una finestra video; l'ingranaggio ne modifica etichetta e mappatura. **Esc** nella finestra del proiettore ferma quella uscita. Per sicurezza, caricare una collezione o riavviare OBS non riapre i proiettori.
+
+**Schermi di regia.** Dal pulsante **Opzioni**, sezione **Schermi di regia**, spunta gli schermi della regia: quello con OBS (indicato con «qui c'è OBS») e quello del multiview. Spariscono dalla matrice, dall'elenco delle uscite, dal multiview automatico e dagli elenchi dell'editor dei canvas e delle disposizioni, e non mostrano mai un'uscita: se ce n'è una accesa, prima di nasconderlo EasyMatrix chiede se fermarla. Restano disponibili per il multiview a schermo intero. Rotte e preset salvati per quello schermo non cambiano: togliendo la spunta torna tutto com'era. La scelta non è automatica, perché la finestra di OBS può spostarsi su un altro schermo; è una scelta di questo computer, salvata con le mappature. Le disposizioni del multiview fatte a mano restano come sono.
 
 Verde indica un'uscita in onda, arancione qualcosa in attesa o un avviso, grigio un'uscita ferma. Una finestra minimizzata è indicata come **Nascosta**. L'elenco mostra la sorgente attuale e la freccia verso quella preparata.
 

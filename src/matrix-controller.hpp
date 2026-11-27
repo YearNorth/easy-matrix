@@ -152,6 +152,13 @@ public:
   // Whether a cell's VU meter has something to measure: OBS's Program, an output (whatever it
   // shows), a source with audio.
   bool canMeter(const ViewCell &cell) const;
+  // The screens of the control room (OBS, the multiview): no output there, so out of the
+  // matrix, the outputs list, the automatic multiview and the editors' lists. Still offered for
+  // a full-screen multiview. This computer's choice, kept with the mappings; routes and presets
+  // keep what they had for them.
+  bool isControlScreen(const QString &displayId) const { return controlScreens_.contains(displayId); }
+  const QStringList &controlScreens() const { return controlScreens_; }
+  void setControlScreen(const QString &displayId, bool control); // Stops an output running there.
   // Above every other window, OBS included. This computer's choice, kept with the mappings.
   bool multiviewOnTop() const { return multiviewOnTop_; }
   void setMultiviewOnTop(bool onTop);
@@ -230,6 +237,7 @@ private:
   MultiviewSettings views_;
   bool multiviewEditing_ = false;
   bool multiviewOnTop_ = false;
+  QStringList controlScreens_;
   unsigned tileDivisor_ = 2;
   unsigned tileHeight_ = 540;
   QTimer signalTimer_;   // Signals change without an event: checked twice a second.

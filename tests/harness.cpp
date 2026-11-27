@@ -1366,6 +1366,52 @@ int main(int argc, char **argv)
       table->setCurrentCell(2, 1);
       controller->recallPreset("Con mappatura");
       check(table->currentRow() == 2 && table->currentColumn() == 1, "Recalling a preset keeps the keyboard position in the matrix");
+      // Control-room screens: ticked in Options, they leave the matrix, the outputs and the
+      // automatic multiview, never show an output, and are kept with the mappings.
+      {
+        const QString route = controller->output(id)->assignment.sourceUuid;
+        const bool wasRunning = out->projector;
+        const auto columns = table->columnCount();
+        bool offered = false;
+        QTimer::singleShot(200, [&] {
+          for (auto *menu : QApplication::topLevelWidgets())
+            if (auto *m = qobject_cast<QMenu *>(menu); m && m->isVisible()) {
+              for (auto *action : m->actions())
+                if (action->objectName() == QStringLiteral("controlScreen:") + id && action->isCheckable() && !action->isChecked())
+                  offered = true;
+              m->close();
+            }
+        });
+        dock->findChild<QPushButton *>(QStringLiteral("options"))->click();
+        controller->setControlScreen(id, true); // From the controller: the panel asks first when an output runs.
+        settle();
+        bool rowGone = true;
+        for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
+          rowGone = rowGone && row->property("displayId").toString() != id;
+        controller->start(id);
+        controller->openMultiview();
+        settle();
+        std::shared_ptr<const matrix::MultiviewLayout> shown;
+        for (auto *w : QApplication::topLevelWidgets())
+          if (auto *view = qobject_cast<matrix::Multiview *>(w); view && view->isVisible())
+            shown = view->tiles();
+        const bool notTiled = shown && std::none_of(shown->cells.begin(), shown->cells.end(),
+          [&](const matrix::MultiviewCell &cell) { return cell.program == obsChannel(out).bus; });
+        controller->closeMultiview();
+        controller->saveMappings();
+        QFile stored(mappingStore.filePath("mappings.json"));
+        const bool kept = stored.open(QIODevice::ReadOnly) &&
+          QJsonDocument::fromJson(stored.readAll()).object().value("controlScreens").toArray().contains(id);
+        check(offered && controller->isControlScreen(id) && !out->projector && table->columnCount() == columns - 1 && rowGone && notTiled &&
+          kept && controller->output(id)->assignment.sourceUuid == route,
+          "A control-room screen leaves the matrix, the outputs and the automatic multiview, shows nothing, keeps its route");
+        controller->setControlScreen(id, false);
+        settle();
+        check(!controller->isControlScreen(id) && table->columnCount() == columns, "Unticked, the screen comes back as an output");
+        if (wasRunning)
+          controller->start(id);
+        settle();
+      }
       }
       // Offline outputs can go; a connected screen always keeps its output.
       check(controller->canRemoveOutput("lab-offline") && !controller->canRemoveOutput(id), "Only offline or floating outputs can be removed");
@@ -1698,8 +1744,8 @@ int main(int argc, char **argv)
           // On air means active, as on Program, always: a video set to restart when active plays.
           check(obs_source_active(sources[0]) && std::atomic_load(&obsChannel(leadOut).bus->frame)->active,
             "What is on air on an output is active in OBS");
-          check(!dock->findChild<QPushButton *>(QStringLiteral("options"))->isVisible(),
-            "No option to turn that off: without a Program the Options button is hidden");
+          check(!controller->programAvailable(),
+            "No option to turn that off: without a Program there is no Program column either");
           controller->toggleBlack(lead);
           // Blue is still on air on another output of the lab: look at the canvas's own frames.
           check(!std::atomic_load(&obsChannel(leadOut).bus->frame)->active && !std::atomic_load(&obsChannel(followOut).bus->frame)->active,

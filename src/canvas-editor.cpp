@@ -581,7 +581,8 @@ void CanvasEditor::refresh()
   // Canvases first, then the outputs on their own: one place to arrange every screen.
   singles_.clear();
   for (const auto *o : controller_->outputs())
-    if (std::none_of(working_.begin(), working_.end(), [&](const Canvas &c) { return c.contains(o->assignment.displayId); }))
+    if (!controller_->isControlScreen(o->assignment.displayId) &&
+        std::none_of(working_.begin(), working_.end(), [&](const Canvas &c) { return c.contains(o->assignment.displayId); }))
       singles_.append(o->assignment.displayId);
   list_->clear();
   for (const auto &c : working_)
@@ -608,6 +609,8 @@ void CanvasEditor::refresh()
     titles.insert(id, title);
     numbers.insert(id, ++number);
     sizes.insert(id, outputSize(id));
+    if (controller_->isControlScreen(id) && !(c && c->contains(id)))
+      continue; // The control room's screens are not offered.
     auto *item = new QListWidgetItem(QStringLiteral("%1 · %2").arg(title, o->assignment.displayName));
     item->setData(Qt::UserRole, id);
     item->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled);

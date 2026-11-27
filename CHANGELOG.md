@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 — 27 novembre 2026
+
+- **Schermi di regia.** Dal pulsante Opzioni si spuntano gli schermi della regia (quello con OBS è indicato): spariscono da matrice, uscite, multiview automatico ed elenchi degli editor e non mostrano uscite; un'uscita accesa si ferma dopo una conferma. Restano disponibili per il multiview a schermo intero. Rotte e preset non cambiano. Scelta di questo computer, salvata con le mappature. Il pulsante Opzioni è ora sempre visibile.
+
 ## 2.0.0 — EasyMatrix diventa gratuito
 
 **EasyMatrix è gratuito e open source**, come FlyingLayers: i pacchetti si scaricano dalle release di [github.com/YearNorth/easy-matrix](https://github.com/YearNorth/easy-matrix), senza account né attivazione. Chi vuole può sostenere lo sviluppo con un pagamento facoltativo sul sito o con Buy Me a Coffee. Il dialogo Informazioni, le guide e il README lo dicono; la licenza resta GPL-2.0-or-later.

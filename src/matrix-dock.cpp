@@ -26,6 +26,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QScreen>
 #include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
@@ -896,7 +897,6 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   optionsButton_ = iconButton(icon::options, text("Options.Button.Tip"), QStringLiteral("O"));
   optionsButton_->setObjectName("options");
   optionsButton_->setAccessibleName(text("Options.Button"));
-  optionsButton_->setVisible(controller_->programAvailable());
   connect(optionsButton_, &QPushButton::clicked, this, &MatrixDock::showOptionsMenu);
   outputsHeading->addWidget(optionsButton_);
   multiviewButton_ = iconButton(icon::multiview, text("Multiview.Button.Tip"), QStringLiteral("M"));
@@ -1104,7 +1104,7 @@ void MatrixDock::updateTake()
   const bool pending = controller_->hasPendingTake();
   int prepared = 0;
   for (const auto &o : controller_->outputs())
-    prepared += o->pending ? 1 : 0;
+    prepared += o->pending && !controller_->isControlScreen(o->assignment.displayId) ? 1 : 0;
   prepared += controller_->programPending().isEmpty() ? 0 : 1;
   take_->setText(prepared ? QStringLiteral("TAKE %1").arg(prepared) : QStringLiteral("TAKE"));
   take_->setEnabled(on && pending);
@@ -1122,7 +1122,6 @@ void MatrixDock::updateTake()
                             : text("Take.Nothing.Tip"));
   multiviewButton_->setChecked(controller_->multiviewOpen());
   patternButton_->setChecked(controller_->hasTestPatterns());
-  optionsButton_->setVisible(controller_->programAvailable());
   canvasButton_->setChecked(!controller_->canvases().isEmpty());
   wideButton_->setChecked(!controller_->wideScenes().isEmpty());
 }
@@ -1302,12 +1301,45 @@ void MatrixDock::showOptionsMenu()
 {
   QMenu menu(this);
   menu.setToolTipsVisible(true);
-  auto *program = menu.addAction(text("Options.ProgramColumn"));
-  program->setObjectName("programColumn");
-  program->setCheckable(true);
-  program->setChecked(controller_->programColumn());
-  program->setToolTip(text("Options.ProgramColumn.Tip"));
-  connect(program, &QAction::toggled, controller_, &MatrixController::setProgramColumn);
+  if (controller_->programAvailable()) {
+    auto *program = menu.addAction(text("Options.ProgramColumn"));
+    program->setObjectName("programColumn");
+    program->setCheckable(true);
+    program->setChecked(controller_->programColumn());
+    program->setToolTip(text("Options.ProgramColumn.Tip"));
+    connect(program, &QAction::toggled, controller_, &MatrixController::setProgramColumn);
+  }
+  // The control room's screens, ticked by hand: the screen with OBS is pointed out, never chosen
+  // for the operator, since OBS's window can move to another screen at any time.
+  menu.addSection(text("Options.ControlScreens"));
+  QScreen *obsScreen = window() ? window()->screen() : nullptr;
+  for (const auto &o : controller_->outputs()) {
+    const auto id = o->assignment.displayId;
+    if (isAddedOutput(id))
+      continue; // Windows and streams are not screens of the room.
+    QString name = o->assignment.displayName;
+    if (o->screen && o->screen == obsScreen)
+      name += text("Options.ControlScreens.Obs");
+    else if (!o->screen)
+      name += QStringLiteral(" · offline");
+    auto *action = menu.addAction(name);
+    action->setObjectName(QStringLiteral("controlScreen:") + id);
+    action->setCheckable(true);
+    action->setChecked(controller_->isControlScreen(id));
+    action->setToolTip(text("Options.ControlScreens.Tip"));
+    if (const auto *canvas = controller_->canvasOf(id); canvas && !controller_->isControlScreen(id)) {
+      action->setEnabled(false); // On air as part of a canvas: take it out of the canvas first.
+      action->setToolTip(text("Canvas.InOther").arg(canvas->name));
+    }
+    connect(action, &QAction::toggled, this, [this, id](bool control) {
+      const auto *o = controller_->output(id);
+      if (control && o && o->projector &&
+          !confirm(this, text("Options.ControlScreens"), text("Options.ControlScreens.Running").arg(o->assignment.displayName),
+                   text("Options.ControlScreens.Stop")))
+        return;
+      controller_->setControlScreen(id, control);
+    });
+  }
   menu.exec(optionsButton_->mapToGlobal(QPoint(0, optionsButton_->height())));
 }
 void MatrixDock::showCanvasEditor()
@@ -1608,6 +1640,8 @@ void MatrixDock::rebuildMatrix()
     table_->setHorizontalHeaderItem(index, heading);
   }
   for (const auto &o : controller_->outputs()) {
+    if (controller_->isControlScreen(o->assignment.displayId))
+      continue; // The control room's own screen: never an output, so no column.
     // A canvas is one column, its leader's: the other members follow it.
     const auto *canvas = controller_->canvasOf(o->assignment.displayId);
     if (canvas && controller_->canvasLeader(o->assignment.displayId) != o->assignment.displayId)
@@ -1675,6 +1709,8 @@ void MatrixDock::rebuildOutputs()
   clearLayout(outputs_);
   for (const auto &o : controller_->outputs()) {
     const auto id = o->assignment.displayId;
+    if (controller_->isControlScreen(id))
+      continue; // A control-room screen is not an output.
     // One line: tally strip, start/stop, screen or window, name, "source → next", warning, settings.
     auto *row = new QWidget;
     row->setObjectName("outputRow");
