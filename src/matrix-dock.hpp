@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 #include "matrix-controller.hpp"
 #include <QWidget>
@@ -10,18 +10,16 @@ class QDialog;
 class QLabel;
 class QLineEdit;
 class QListWidget;
-class QProgressBar;
 class QPushButton;
 class QScrollArea;
-class QSpinBox;
 class QStackedWidget;
-class QTabBar;
 class QTableWidget;
 class QTimer;
 class QToolButton;
 class QVBoxLayout;
 
 namespace matrix {
+class TakeProgress;
 class MatrixDock final : public QWidget {
   Q_OBJECT
 public:
@@ -49,6 +47,7 @@ private:
   void applyView();
   void updateOutputsVisibility();
   void updateTake();
+  void refreshTransitions();
   void showMultiviewMenu();
   void showPatternMenu();
   void showOptionsMenu();
@@ -59,7 +58,8 @@ private:
   void activateCell(int row, int column);
   MatrixController *controller_;
   QStackedWidget *pages_;
-  QTabBar *modeTabs_ = nullptr;
+  QToolButton *matrixView_ = nullptr;
+  QToolButton *presetView_ = nullptr;
   QPushButton *listLayout_;
   QPushButton *gridLayout_;
   QButtonGroup *layouts_;
@@ -75,11 +75,9 @@ private:
   QPushButton *removeFromList_;
   QToolButton *takeToggle_;
   QToolButton *directToggle_;
-  QProgressBar *takeProgress_;
+  TakeProgress *takeProgress_;
   QTimer *takeTimer_;
-  QPushButton *transitionButton_;
   QComboBox *transitions_;
-  QSpinBox *duration_;
   QPushButton *take_;
   QPushButton *discard_;
   QWidget *takeBar_;
@@ -96,6 +94,5 @@ private:
   QVector<QString> rows_;
   QVector<QString> columns_;
   QString versionText_; // "v0.9.2 · OBS 33.0.1", in the tooltip of Uscite.
-  QString runningObs_;  // The OBS in use, for Informazioni; empty outside OBS.
 };
 } // namespace matrix

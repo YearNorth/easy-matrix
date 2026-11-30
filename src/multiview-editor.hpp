@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // The multiview editor, from the MultiMonitor plugin: layouts to choose, create, rename and
 // delete; the chosen one in a live preview drawn as the multiviewer draws it, at its aspect,

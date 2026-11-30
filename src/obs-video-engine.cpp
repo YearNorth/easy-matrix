@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #include "obs-video-engine.hpp"
 #include "matrix-controller.hpp"
 #include "render-surface.hpp"
@@ -575,6 +575,30 @@ QStringList ObsVideoEngine::transitionNames() const
   if (names.isEmpty())
     names = {QLatin1String(cutName), QLatin1String(fadeName)};
   return names;
+}
+QString ObsVideoEngine::currentTransitionName() const
+{
+  if (!useFrontend_)
+    return labTransition_;
+  QString name;
+  if (obs_source_t *t = obs_frontend_get_current_transition()) {
+    name = QString::fromUtf8(obs_source_get_name(t));
+    obs_source_release(t);
+  }
+  return name;
+}
+bool ObsVideoEngine::transitionCuts(const QString &name) const
+{
+  bool cut = false, found = false;
+  for (auto *t : userTransitions()) {
+    if (!found && QString::fromUtf8(obs_source_get_name(t)) == name) {
+      found = true;
+      cut = std::string(obs_source_get_id(t)) == "cut_transition";
+    }
+    obs_source_release(t);
+  }
+  // Without the user's own list, the names attachTransition() falls back to.
+  return found ? cut : name == QLatin1String(cutName);
 }
 void ObsVideoEngine::watchTransitions()
 {
@@ -1454,6 +1478,10 @@ void handleFrontendEvent(MatrixController &controller, obs_frontend_event type)
     break;
   case OBS_FRONTEND_EVENT_TRANSITION_LIST_CHANGED:
     controller.refreshTransitions();
+    controller.hostTransitionChanged(); // EasyMatrix's own may be gone: back to Follow Program.
+    break;
+  case OBS_FRONTEND_EVENT_TRANSITION_CHANGED:
+    controller.hostTransitionChanged(); // Followed when the TAKE follows Program's.
     break;
   case OBS_FRONTEND_EVENT_SCENE_CHANGED:
   case OBS_FRONTEND_EVENT_PREVIEW_SCENE_CHANGED:

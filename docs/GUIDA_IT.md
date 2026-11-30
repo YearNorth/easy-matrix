@@ -1,6 +1,6 @@
 # EasyMatrix 2.1 — guida utente
 
-Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.1.0, GPL-2.0-or-later.
+Plugin video per OBS Studio. EasyMatrix by YearNorth, di Giordano Fiacchini. Versione 2.1.1, GPL-2.0-or-later.
 
 EasyMatrix è **gratuito e open source**: lo scarichi dalle [release su GitHub](https://github.com/YearNorth/easy-matrix/releases/latest), lo usi, lo modifichi e lo ridistribuisci secondo la GPL. Funziona anche offline, senza account e senza attivazione; questo non rende offline le sorgenti OBS che richiedono la rete. Se ti è utile puoi sostenerne lo sviluppo con un pagamento facoltativo dalla [pagina di EasyMatrix](https://yearnorth.com/it/easymatrix) o con [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Conserva una copia della collezione da **Collezione scene → Esporta** e di `pl
 
 ## Installazione Mac
 
-1. Estrai `EasyMatrix-2.1.0-macOS-arm64.zip`.
+1. Estrai `EasyMatrix-2.1.1-macOS-arm64.zip`.
 2. In Finder apri **Vai → Vai alla cartella…** e inserisci `~/Library/Application Support/obs-studio/plugins/`.
 3. Crea `plugins` se manca e copia al suo interno `easy-matrix.plugin`, sostituendo la vecchia copia dopo averla conservata altrove.
 4. Riavvia OBS e apri **Pannelli / Docks → EasyMatrix**. Il pulsante **i** mostra la versione.
@@ -27,7 +27,7 @@ Questo rimuove la quarantena dal solo plugin e consente l'esecuzione di questo c
 
 ## Installazione Windows
 
-1. Estrai `EasyMatrix-2.1.0-Windows-x64.zip`, oppure `EasyMatrix-2.1.0-Windows-arm64.zip` per OBS ARM64 nativo.
+1. Estrai `EasyMatrix-2.1.1-Windows-x64.zip`, oppure `EasyMatrix-2.1.1-Windows-arm64.zip` per OBS ARM64 nativo.
 2. Apri `%ProgramData%\obs-studio\plugins\` da Esplora file, creando le cartelle mancanti.
 3. Copia la cartella `easy-matrix` al suo interno. Il risultato deve essere `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`. La sottocartella `data` è accanto alla DLL.
 4. Se aggiorni una vecchia versione installata in `C:\Program Files\obs-studio\obs-plugins\64bit\`, sposta **solo** `easy-matrix.dll` fuori da quella cartella, conservandola come backup. Rimuovi anche un'eventuale vecchia copia in `plugins\easy-matrix\bin\64bit\`. Possono servire permessi amministrativi.
@@ -41,8 +41,8 @@ La DLL non ha firma Authenticode. Non copiare DLL Qt o libobs da Internet o dall
 
 Su un PC Windows ARM scegli il pacchetto in base a come gira OBS:
 
-- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.1.0-Windows-arm64.zip`.
-- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.1.0-Windows-x64.zip`.
+- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.1.1-Windows-arm64.zip`.
+- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.1.1-Windows-x64.zip`.
 
 Per verificarlo, con OBS aperto: **Gestione attività → Dettagli**, clic destro sull'intestazione delle colonne → **Seleziona colonne → Architettura**; la riga `obs64.exe` indica **ARM64** o **x64**. La DLL sbagliata non viene caricata e il pannello EasyMatrix non compare. I percorsi di installazione sono gli stessi per entrambi i pacchetti. La DLL ARM64 è stata collaudata in OBS 33.0.1 ARM64 nativo su Windows 11 ARM in macchina virtuale: vedi `COMPATIBILITY.md`.
 
@@ -58,7 +58,7 @@ Verde indica un'uscita in onda, arancione qualcosa in attesa o un avviso, grigio
 
 ## Preview, TAKE e preset
 
-In **Diretta** ogni clic va subito in onda. In **Preview** i clic preparano le uscite: **TAKE** le manda in onda con la transizione scelta. La transizione è indipendente da quella principale di OBS, la **durata** invece è una sola: è quella delle transizioni di OBS, e cambiarla nel pannello la cambia anche in OBS (e viceversa). Così un TAKE e una transizione del Program partiti insieme finiscono insieme. Stinger e taglio hanno una durata propria. **Scarta** annulla la preparazione. Scorciatoia TAKE: **⌘ Invio** su Mac, **Ctrl Invio** su Windows, con il pannello attivo.
+In **Diretta** ogni clic va subito in onda, con la transizione scelta (con un Taglio, all'istante). In **Preview** i clic preparano le uscite: **TAKE**, nella riga in fondo al pannello, le manda in onda con la transizione scelta. Nella tendina della transizione **Follow Program** usa la transizione scelta in OBS, anche quando cambia; oppure scegli una transizione di OBS solo per EasyMatrix, indipendente da quella del Program. La **durata** è una sola: quella delle transizioni di OBS, che si cambia in OBS. Così un TAKE e una transizione del Program partiti insieme finiscono insieme. Stinger e taglio hanno una durata propria. **Scarta** annulla la preparazione. Scorciatoia TAKE: **⌘ Invio** su Mac, **Ctrl Invio** su Windows, con il pannello attivo.
 
 **Colonna Program.** Dal pulsante **Opzioni** si attiva la colonna **Program**: è il Program di OBS, cioè ciò che va in streaming e in registrazione, come una colonna in più della matrice, prima delle uscite. Accetta solo scene di OBS. In Diretta un clic manda subito la scena in Program, con la transizione di OBS (nella matrice la colonna si chiama **PGM**). In modalità Studio OBS non accetta una nuova transizione mentre ne sta facendo una: la scena cliccata in quel momento resta in arancione e va in onda appena la transizione finisce; cliccare la scena in onda annulla l'attesa. In Preview la prepara: un solo **TAKE** manda in onda insieme uscite e Program, e con la durata comune le transizioni finiscono insieme. Con OBS in modalità Studio la scena preparata va anche nell'anteprima di OBS; da quel momento, se cambi l'anteprima in OBS, EasyMatrix la segue, e se mandi in onda da OBS la preparazione si azzera. L'anteprima che OBS ha già per conto suo non viene mai presa come preparazione. I preset salvano anche la scena del Program e la richiamano con le uscite. Per avere lo stesso video sul LED wall e in streaming, sincronizzato e con un solo audio, usa la **stessa fonte** nella scena custom e nella scena 16:9 di OBS: è un solo lettore, che non riparte passando dall'una all'altra. La colonna è spenta all'inizio, perché comanda lo streaming, e l'impostazione si salva con le mappature.
 

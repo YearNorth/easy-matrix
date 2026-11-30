@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #include "matrix-controller.hpp"
 #include "text.hpp"
 #include <QDateTime>
@@ -44,6 +44,8 @@ MatrixController::MatrixController(VideoEngine *engine, QObject *parent)
     if (shuttingDown_)
       return;
     // The same transition under a new name: the outputs' copies already follow it.
+    if (from == attachedTransition_)
+      attachedTransition_ = to;
     if (from == model_.transitionName()) {
       model_.setTransition(to, model_.transitionDuration());
       changed();
@@ -406,10 +408,13 @@ void MatrixController::restartWhenSettled(const QString &id)
 }
 void MatrixController::sync(Output &o)
 {
-  // With Preview/TAKE each output is drawn through a transition of its own.
-  const bool viaTransition = model_.takeMode() && !shuttingDown_;
-  if (viaTransition)
-    engine_->attachTransition(*o.video, model_.transitionName(), o.assignment);
+  // With Preview/TAKE each output is drawn through a transition of its own. In Diretta only
+  // while a click's transition runs: then the output goes back to showing its route directly.
+  const bool viaTransition = (model_.takeMode() || o.taking) && !shuttingDown_;
+  if (viaTransition) {
+    attachedTransition_ = effectiveTransition();
+    engine_->attachTransition(*o.video, attachedTransition_, o.assignment);
+  }
   engine_->show(*o.video, o.assignment, o.rendering, drawnMapping(o), viaTransition);
   syncPreview(o);
   if (o.pattern != TestPattern::None) {
@@ -481,13 +486,21 @@ void MatrixController::finishTransitions()
   for (auto *o : outputs()) {
     if (!o->taking || !engine_->hasTransition(*o->video))
       continue;
-    if (engine_->settleTransition(*o->video))
+    if (engine_->settleTransition(*o->video)) {
       o->taking = false;
-    else
+      if (!model_.takeMode()) {
+        // Diretta: the click's transition has ended; the output shows its route directly again.
+        engine_->releaseTransition(*o->video);
+        sync(*o);
+      }
+    } else
       running = true;
   }
-  if (!running)
+  if (!running) {
     transitionTimer_.stop();
+    if (transitionRebuildPending_)
+      rebuildTransitions();
+  }
 }
 void MatrixController::releaseAllTransitions()
 {
@@ -511,16 +524,8 @@ void MatrixController::take()
   if (!model_.takeMode() || shuttingDown_)
     return;
   const auto moved = model_.take();
-  for (const auto &id : moved) {
-    auto *o = output(id);
-    engine_->attachTransition(*o->video, model_.transitionName(), o->assignment);
-    if (engine_->hasTransition(*o->video)) {
-      o->taking = engine_->startTransition(*o->video, o->assignment, transitionDuration());
-      if (o->taking)
-        transitionTimer_.start();
-    }
-    sync(*o);
-  }
+  for (const auto &id : moved)
+    transitionTo(*output(id), nullptr);
   // Program after the outputs, in the same moment: a video shared with an output is already
   // cued there, so it starts when the TAKE ends on the wall and in the stream alike.
   bool tookProgram = false;
@@ -540,6 +545,24 @@ void MatrixController::take()
     changed();
   else if (tookProgram)
     Q_EMIT routesChanged();
+}
+void MatrixController::transitionTo(Output &o, const Assignment *from)
+{
+  // From what the output shows to its route on air, through its transition: TAKE, or a click in
+  // Diretta (from: what it showed before). A cut, or no transition at all, simply shows it.
+  if (!model_.takeMode() && (!from || !o.rendering || engine_->transitionCuts(effectiveTransition()))) {
+    sync(o);
+    return;
+  }
+  if (!engine_->hasTransition(*o.video))
+    attachedTransition_ = effectiveTransition();
+  engine_->attachTransition(*o.video, attachedTransition_, from && !engine_->hasTransition(*o.video) ? *from : o.assignment);
+  if (engine_->hasTransition(*o.video)) {
+    o.taking = engine_->startTransition(*o.video, o.assignment, transitionDuration());
+    if (o.taking)
+      transitionTimer_.start();
+  }
+  sync(o);
 }
 bool MatrixController::isProgramScene(const QString &uuid) const
 {
@@ -633,7 +656,8 @@ void MatrixController::setTakeMode(bool enabled)
   if (shuttingDown_ || !model_.setTakeMode(enabled))
     return;
   programPending_.clear();
-  // Leaving: every output goes back to its input first, then the transitions can go.
+  // Leaving: every output goes back to its input first, then the transitions can go. Diretta
+  // attaches one again for each click.
   for (auto *o : outputs())
     sync(*o);
   if (!enabled)
@@ -648,28 +672,49 @@ int MatrixController::transitionDuration() const
 }
 void MatrixController::setTransition(const QString &name, int durationMs)
 {
-  // With OBS the duration is OBS's own, changed there for both: the show keeps only the kind.
-  const int duration = std::clamp(durationMs, minTransitionMs, maxTransitionMs);
+  // With OBS the duration is OBS's own and is changed only there: the show keeps the kind.
   const bool shared = engine_->hostTransitionDuration() >= 0;
-  const bool durationChanged = shared && duration != transitionDuration();
-  if (durationChanged)
-    engine_->setHostTransitionDuration(duration);
-  const auto change = model_.setTransition(name, shared ? model_.transitionDuration() : duration);
-  if (change == RoutingModel::TransitionChange::None) {
-    if (durationChanged)
-      Q_EMIT viewChanged();
+  const int duration = shared || durationMs < 0 ? model_.transitionDuration()
+                                                : std::clamp(durationMs, minTransitionMs, maxTransitionMs);
+  const auto change = model_.setTransition(name, duration);
+  if (change == RoutingModel::TransitionChange::None)
     return;
-  }
-  if (change == RoutingModel::TransitionChange::Kind) {
-    // Rebuilt from the new transition, on what is on air now. A TAKE in progress ends at once.
-    for (auto *o : outputs())
-      engine_->clear(*o->video, o->rendering);
-    releaseAllTransitions();
-    for (auto *o : outputs())
-      sync(*o);
-  }
+  if (change == RoutingModel::TransitionChange::Kind)
+    rebuildTransitions();
   Q_EMIT viewChanged();
   changed();
+}
+QString MatrixController::effectiveTransition() const
+{
+  const QString own = model_.transitionName();
+  if (!own.isEmpty() && engine_->transitionNames().contains(own))
+    return own;
+  return engine_->currentTransitionName(); // Empty without one: the engine fades.
+}
+void MatrixController::rebuildTransitions()
+{
+  // Rebuilt from the new transition, on what is on air now. A TAKE in progress ends at once.
+  transitionRebuildPending_ = false;
+  for (auto *o : outputs())
+    engine_->clear(*o->video, o->rendering);
+  releaseAllTransitions();
+  for (auto *o : outputs())
+    sync(*o);
+}
+void MatrixController::hostTransitionChanged()
+{
+  if (shuttingDown_)
+    return;
+  Q_EMIT viewChanged(); // The panel's list and its tooltip.
+  if (!model_.takeMode() || effectiveTransition() == attachedTransition_)
+    return;
+  // Never cut a TAKE short for this: the copies change once it has ended.
+  const auto list = outputs();
+  const bool running = std::any_of(list.begin(), list.end(), [](const Output *o) { return o->taking; });
+  if (running)
+    transitionRebuildPending_ = true;
+  else
+    rebuildTransitions();
 }
 static QString routeTitle(const Assignment &route)
 {
@@ -1043,6 +1088,10 @@ void MatrixController::route(const QString &displayId, const QString &uuid)
     return;
   // A canvas is routed as one: through its leader, which the other members follow.
   const QString id = canvasLeader(displayId);
+  QHash<QString, Assignment> before; // What each output showed: a click in Diretta starts from it.
+  for (auto *o : outputs())
+    if (canvasLeader(o->assignment.displayId) == id)
+      before.insert(o->assignment.displayId, o->assignment);
   switch (model_.route(id, uuid)) {
   case RoutingModel::RouteResult::Ignored:
     return;
@@ -1058,7 +1107,7 @@ void MatrixController::route(const QString &displayId, const QString &uuid)
     alignCanvases();
     for (auto *o : outputs())
       if (canvasLeader(o->assignment.displayId) == id)
-        sync(*o);
+        transitionTo(*o, before.contains(o->assignment.displayId) ? &before[o->assignment.displayId] : nullptr);
     changed();
     return;
   }
@@ -1066,11 +1115,15 @@ void MatrixController::route(const QString &displayId, const QString &uuid)
 void MatrixController::toggleBlack(const QString &displayId)
 {
   const QString id = canvasLeader(displayId);
+  QHash<QString, Assignment> before;
+  for (auto *o : outputs())
+    if (canvasLeader(o->assignment.displayId) == id)
+      before.insert(o->assignment.displayId, o->assignment);
   if (model_.toggleBlack(id)) {
     alignCanvases();
     for (auto *o : outputs())
       if (canvasLeader(o->assignment.displayId) == id)
-        sync(*o);
+        transitionTo(*o, before.contains(o->assignment.displayId) ? &before[o->assignment.displayId] : nullptr);
     changed();
   }
 }

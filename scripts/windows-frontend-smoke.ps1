@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 YearNorth
+# Copyright (C) 2026 Giordano Fiacchini
 # Load-only frontend smoke test in a disposable portable copy. No UI automation.
 # This deliberately does not claim a normal frontend shutdown or save-roundtrip test.
 param([string]$OBSRoot = "$env:ProgramFiles\obs-studio", [string]$Build = 'build-release-win')

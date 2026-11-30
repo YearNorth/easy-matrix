@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // What MatrixController needs from a video engine, with no engine type in sight. The OBS
 // plugin implements it with libobs (ObsVideoEngine); the standalone app implements it on the
@@ -131,6 +131,10 @@ public:
 
   // Transitions. Names are the ones offered to the user.
   virtual QStringList transitionNames() const = 0;
+  // The host's Program transition, the one chosen in OBS: what Follow Program uses. Empty without one.
+  virtual QString currentTransitionName() const { return {}; }
+  // True when that transition is a cut: Diretta then shows the new route without one.
+  virtual bool transitionCuts(const QString &) const { return false; }
   // Attaches a transition of that kind, starting on the route on air. False if none exists.
   virtual bool attachTransition(VideoChannel &channel, const QString &name, const Assignment &onAir) = 0;
   virtual bool hasTransition(const VideoChannel &channel) const = 0;

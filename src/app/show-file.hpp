@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // The standalone app's show file: its inputs, its canvas and the matrix. The matrix part is
 // Configuration::toJson(), exactly what the OBS plugin saves in a scene collection. Mappings

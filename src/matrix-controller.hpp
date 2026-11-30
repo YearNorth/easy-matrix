@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // Runs the matrix: the routing rules of RoutingModel, applied to screens, windows and a
 // VideoEngine. No engine type appears here: the OBS plugin passes an ObsVideoEngine.
@@ -116,7 +116,13 @@ public:
   const QString &transitionName() const { return model_.transitionName(); }
   // One duration for every TAKE: OBS's, when there is an OBS; the show's own otherwise.
   int transitionDuration() const;
-  void setTransition(const QString &name, int durationMs);
+  // The TAKE's transition, its kind only: empty is Follow Program, the transition chosen in OBS.
+  // The duration is OBS's; without OBS (the laboratory) durationMs sets the show's own, -1 keeps it.
+  void setTransition(const QString &name, int durationMs = -1);
+  // What a TAKE uses now: the chosen transition while OBS has it, otherwise Program's.
+  QString effectiveTransition() const;
+  // OBS's chosen transition changed, or its list did: the outputs' copies follow when needed.
+  void hostTransitionChanged();
   QStringList availableTransitions() const { return engine_->transitionNames(); }
   // The host's transitions were added, removed or renamed.
   void refreshTransitions();
@@ -213,6 +219,8 @@ private:
   void applyStoredMapping(Output &output);
   void finishTransitions();
   void releaseAllTransitions();
+  void rebuildTransitions();
+  void transitionTo(Output &output, const Assignment *from);
   void updateMultiview();
   std::unique_ptr<VideoEngine> engine_;
   RoutingModel model_;
@@ -244,6 +252,8 @@ private:
   QString signals_;
   QPointer<QScreen> multiviewScreenPtr_;
   bool shuttingDown_ = false;
+  QString attachedTransition_;      // The kind the outputs' copies were made from.
+  bool transitionRebuildPending_ = false; // A follow change waits for the TAKE under way.
   quint64 restartGeneration_ = 0;
 };
 } // namespace matrix

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #include "matrix-dock.hpp"
 #include "about.hpp"
 #include "canvas-editor.hpp"
@@ -28,7 +28,6 @@
 #include <QMessageBox>
 #include <QScreen>
 #include <QPainter>
-#include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QShortcut>
@@ -37,14 +36,12 @@
 #include <QStackedWidget>
 #include <QStyle>
 #include <QStyledItemDelegate>
-#include <QTabBar>
 #include <QTableWidget>
 #include <QTextLayout>
 #include <QTextOption>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <QWidgetAction>
 #include <algorithm>
 
 namespace matrix {
@@ -100,12 +97,11 @@ QTableWidget::item:selected { background: transparent; }
 QHeaderView { background: #1a1b21; border: 0; }
 QHeaderView::section { background: #1a1b21; color: #e9eaf0; border: 0; border-bottom: 1px solid #3f424e; padding: 4px 6px; font-weight: 600; font-size: 11px; }
 QHeaderView::section:first { color: #a0a3b4; font-weight: 500; }
-QTabBar { background: transparent; }
-QTabBar::tab { background: transparent; color: #a0a3b4; border: 1px solid #3f424e; padding: 4px 9px; min-height: 18px; margin: 0; }
-QTabBar::tab:first { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
-QTabBar::tab:last { border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-left: 0; }
-QTabBar::tab:selected { background: #383b45; color: #e9eaf0; }
-QTabBar::tab:hover:!selected { color: #e9eaf0; }
+#viewSwitch QToolButton { background: transparent; border-radius: 0; padding: 0; min-width: 30px; max-width: 30px; min-height: 24px; max-height: 24px; }
+#viewSwitch QToolButton:hover { background: #2d2f37; }
+#viewSwitch QToolButton:checked { background: #383b45; border-color: #3f424e; }
+#viewSwitch #matrixView { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+#viewSwitch #presetView { border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-left: 0; min-width: 31px; max-width: 31px; } /* Shares its left border: as wide as the other. */
 QListWidget { background: transparent; border: 0; outline: 0; }
 QScrollArea { background: transparent; border: 0; }
 QScrollArea > QWidget > QWidget { background: transparent; }
@@ -115,23 +111,20 @@ QScrollBar:horizontal { background: transparent; height: 8px; margin: 0; }
 QScrollBar::handle:horizontal { background: #3f424e; border-radius: 4px; min-width: 24px; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
-#modeSwitch QToolButton { background: transparent; color: #a0a3b4; border-radius: 0; padding: 3px 9px; }
-#modeSwitch QToolButton:hover { color: #e9eaf0; }
-#directToggle { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
-#takeToggle { border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-left: 0; }
+#modeSwitch QToolButton { background: transparent; color: #a0a3b4; border-radius: 0; padding: 0; min-width: 30px; max-width: 30px; min-height: 24px; max-height: 24px; }
+#modeSwitch QToolButton:hover { background: #2d2f37; }
+#modeSwitch #directToggle { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+#modeSwitch #takeToggle { border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-left: 0; min-width: 31px; max-width: 31px; }
 #modeSwitch QToolButton:checked { background: #383b45; color: #e9eaf0; border-color: #3f424e; }
 #modeSwitch #takeToggle:checked { background: #e8930f; color: #1b1305; border-color: #e8930f; font-weight: 600; }
-#takeBar { background: #2a2418; border: 1px solid #5a4318; border-radius: 5px; }
-#transitionButton { text-align: left; }
 #take { font-weight: 700; }
 #take:enabled { background: #e0393a; border-color: #e0393a; color: white; }
 #take:enabled:hover { background: #ef4a4b; }
-QProgressBar#takeProgress { border: 0; background: #2d2f37; border-radius: 1px; }
-QProgressBar#takeProgress::chunk { background: #e0393a; border-radius: 1px; }
 #outputsToggle { background: transparent; border: 0; padding: 3px 4px; font-weight: 600; }
 #outputsToggle:hover { background: #2d2f37; }
 QPushButton[iconOnly="true"] { padding: 0; min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px; }
 #outputRow { border-radius: 4px; }
+#outputRow QPushButton { margin: 0; } /* OBS themes add margins to buttons: here they would cut them, in a row of fixed height. */
 #outputRow:hover { background: rgba(255,255,255,0.03); }
 #outputName { font-weight: 600; }
 #outputRow[tally="off"] #outputName { color: #6e7180; }
@@ -141,6 +134,11 @@ QPushButton[iconOnly="true"] { padding: 0; min-width: 24px; max-width: 24px; min
 #tally[tally="warn"] { background: #e8930f; border-color: #e8930f; }
 #tally[tally="error"] { background: #e0393a; border-color: #e0393a; }
 #tally[tally="off"] { border-style: dotted; }
+#aboutTitle { font-size: 15px; font-weight: 700; }
+#aboutAuthor { font-weight: 600; }
+#aboutBrand { font-weight: 600; }
+#donate { background: #4c7fe0; border-color: #4c7fe0; color: white; font-weight: 600; padding: 4px 12px; }
+#donate:hover { background: #5d8dea; }
 #versionLabel { color: #a0a3b4; font-size: 11px; font-family: Menlo, monospace; }
 #notice { color: #a0a3b4; font-size: 11px; }
 )";
@@ -325,6 +323,11 @@ const char *layers = LINE(R"(<path d="M8 2.2l6 3.1-6 3.1-6-3.1z"/><path d="M2 8.
 const char *options = LINE(R"(<path d="M2.5 4.5h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.6"/><circle cx="10.5" cy="11.5" r="1.6"/>)");
 const char *canvas = LINE(R"(<rect x="1.4" y="4" width="6.6" height="8" rx=".8"/><rect x="8" y="4" width="6.6" height="8" rx=".8"/>)");
 const char *pattern = LINE(R"(<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.2"/><path d="M5.9 2.8v10.4M10.1 2.8v10.4"/>)");
+// Diretta: straight on air. Preview: stops at the bar, goes on with TAKE.
+const char *direct = LINE(R"(<path d="M2 8h11M9.5 4.5L13 8l-3.5 3.5"/>)");
+const char *preview = LINE(R"(<path d="M1.5 8h4.5M8 3.5v9M10 8h4.5M12 6l2 2-2 2"/>)");
+// Undo: what is prepared goes back to what is on air.
+const char *undo = LINE(R"(<path d="M4.2 6.2h6.1a3.2 3.2 0 0 1 0 6.4H7"/><path d="M6.6 3.8L4.2 6.2l2.4 2.4"/>)");
 const char *transition = R"(<g fill="none" stroke="COLOR" stroke-width="1.5"><rect x="1.8" y="3.5" width="12.4" height="9" rx="1"/></g><rect fill="COLOR" fill-opacity=".55" x="1.8" y="3.5" width="6.2" height="9" rx="1"/>)";
 #undef LINE
 } // namespace icon
@@ -561,6 +564,36 @@ bool confirm(QWidget *parent, const QString &title, const QString &question, con
 }
 } // namespace
 
+// The TAKE under way, red on the panel's track. Drawn here: macOS draws a QProgressBar natively,
+// in the system's accent colour, whatever the style sheet says.
+class TakeProgress : public QWidget {
+public:
+  using QWidget::QWidget;
+  void setValue(float value)
+  {
+    if (value == value_)
+      return;
+    value_ = value;
+    update();
+  }
+  float value() const { return value_; }
+
+protected:
+  void paintEvent(QPaintEvent *) override
+  {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(look::surfaceHigh);
+    p.drawRoundedRect(QRectF(rect()), 1, 1);
+    p.setBrush(tallyColor);
+    p.drawRoundedRect(QRectF(0, 0, width() * value_, height()), 1, 1);
+  }
+
+private:
+  float value_ = 0.0f;
+};
+
 MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   : QWidget(parent), controller_(controller)
 {
@@ -570,27 +603,42 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   setMinimumSize(280, 220);
   // No style sheet here: colours, fonts and sizes all come from the active OBS theme.
   auto *root = new QVBoxLayout(this);
-  root->setContentsMargins(6, 6, 6, 6);
+  root->setContentsMargins(8, 6, 8, 8); // The suite's panel margins, as QuickOverlay and TimeManager.
   root->setSpacing(6);
 
-  // Real tabs, because they are two views of the panel and not two actions.
+  // The two views of the panel: a pair of icon buttons, one lit, like Diretta and Preview beside
+  // them. The names are in the tooltips and for screen readers; refreshIcons sets the icons.
   auto *modeRow = new QHBoxLayout;
   modeRow->setSpacing(4);
-  modeTabs_ = new QTabBar;
-  modeTabs_->setObjectName("modeTabs");
-  modeTabs_->setDrawBase(true);
-  modeTabs_->setExpanding(false);
-  modeTabs_->setIconSize(QSize(14, 14));
-  modeTabs_->addTab(text("Tab.Matrix"));
-  modeTabs_->addTab(text("Tab.Presets"));
-  modeTabs_->setTabToolTip(0, text("Tab.Matrix.Tip"));
-  modeTabs_->setTabToolTip(1, text("Tab.Presets.Tip"));
-  modeRow->addWidget(modeTabs_);
+  auto *viewSwitch = new QWidget;
+  viewSwitch->setObjectName("viewSwitch");
+  auto *viewLayout = new QHBoxLayout(viewSwitch);
+  viewLayout->setContentsMargins(0, 0, 0, 0);
+  viewLayout->setSpacing(0);
+  auto *views = new QButtonGroup(viewSwitch);
+  views->setExclusive(true);
+  matrixView_ = new QToolButton;
+  matrixView_->setObjectName("matrixView");
+  matrixView_->setToolTip(text("Tab.Matrix.Tip"));
+  matrixView_->setAccessibleName(text("Tab.Matrix"));
+  presetView_ = new QToolButton;
+  presetView_->setObjectName("presetView");
+  presetView_->setToolTip(text("Tab.Presets.Tip"));
+  presetView_->setAccessibleName(text("Tab.Presets"));
+  for (auto *button : {matrixView_, presetView_}) {
+    button->setCheckable(true);
+    button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    button->setIconSize(QSize(14, 14));
+    // 32 × 26 in the style sheet (it overrides sizes set here): as tall as Diretta and Preview.
+    views->addButton(button);
+    viewLayout->addWidget(button);
+  }
+  matrixView_->setChecked(true);
+  modeRow->addWidget(viewSwitch);
   modeRow->addStretch();
   root->addLayout(modeRow);
-  connect(modeTabs_, &QTabBar::currentChanged, this, [this](int index) {
-    controller_->setViewMode(index == 1 ? QStringLiteral("preset") : QStringLiteral("matrix"));
-  });
+  connect(matrixView_, &QToolButton::clicked, controller_, [this] { controller_->setViewMode(QStringLiteral("matrix")); });
+  connect(presetView_, &QToolButton::clicked, controller_, [this] { controller_->setViewMode(QStringLiteral("preset")); });
 
   // Matrix page: the matrix gets the space, presets stay a drop-down.
   auto *matrixPane = new QWidget;
@@ -770,6 +818,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   directToggle_->setText(text("Mode.Direct"));
   directToggle_->setObjectName("directToggle");
   directToggle_->setToolTip(text("Mode.Direct.Tip"));
+  directToggle_->setAccessibleName(text("Mode.Direct"));
   takeToggle_ = new QToolButton;
   takeToggle_->setText(text("Mode.Preview"));
   takeToggle_->setObjectName("takeToggle");
@@ -777,10 +826,12 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   takeToggle_->setAccessibleName(text("Mode.Preview.Name"));
   // The only colour the plugin sets on a control: orange, as everywhere for what waits for TAKE.
   auto *modes = new QButtonGroup(modeSwitch);
+  // Icons only, like Matrice and Preset beside them (refreshIcons sets them); 32 × 26 in the
+  // style sheet. The names stay in the tooltips and for screen readers.
   for (auto *button : {directToggle_, takeToggle_}) {
     button->setCheckable(true);
-    button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    button->setMinimumHeight(26);
+    button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    button->setIconSize(QSize(14, 14));
     modes->addButton(button);
     modeLayout->addWidget(button);
   }
@@ -789,22 +840,25 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   connect(directToggle_, &QToolButton::clicked, controller_, [this] { controller_->setTakeMode(false); });
   connect(takeToggle_, &QToolButton::clicked, controller_, [this] { controller_->setTakeMode(true); });
 
+  // The suite's TAKE row, the last of the panel and only for putting on air: the transition,
+  // which takes the room left, TAKE, and Scarta at the edge; the same space between them.
   takeBar_ = new QWidget;
   takeBar_->setObjectName("takeBar");
-  takeBar_->setAttribute(Qt::WA_StyledBackground);
-  // Translucent, so it reads on light and dark OBS themes alike.
+  // Always there, in Diretta too, so the panel keeps its height: TAKE and Scarta are then off.
   auto *takeColumn = new QVBoxLayout(takeBar_);
-  takeColumn->setContentsMargins(4, 4, 4, 4);
+  takeColumn->setContentsMargins(0, 0, 0, 0);
   takeColumn->setSpacing(3);
   auto *takeRow = new QHBoxLayout;
   takeRow->setContentsMargins(0, 0, 0, 0);
-  takeRow->setSpacing(3);
+  takeRow->setSpacing(6);
   takeColumn->addLayout(takeRow);
-  takeProgress_ = new QProgressBar;
+  takeProgress_ = new TakeProgress;
   takeProgress_->setObjectName("takeProgress");
-  takeProgress_->setRange(0, 1000);
-  takeProgress_->setTextVisible(false);
   takeProgress_->setFixedHeight(3);
+  // Its room is kept when hidden, so the panel does not jump at every TAKE.
+  auto progressPolicy = takeProgress_->sizePolicy();
+  progressPolicy.setRetainSizeWhenHidden(true);
+  takeProgress_->setSizePolicy(progressPolicy);
   takeProgress_->hide();
   takeColumn->addWidget(takeProgress_);
   takeTimer_ = new QTimer(this);
@@ -812,65 +866,37 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   connect(takeTimer_, &QTimer::timeout, this, [this] {
     const float progress = controller_->takeProgress();
     takeProgress_->setVisible(progress >= 0.0f);
-    takeProgress_->setValue(int(std::max(0.0f, progress) * 1000));
+    takeProgress_->setValue(std::max(0.0f, progress));
     if (progress < 0.0f)
       takeTimer_->stop();
   });
-  transitionButton_ = new QPushButton;
-  transitionButton_->setObjectName("transitionButton");
-  transitionButton_->setMinimumHeight(26);
-  transitionButton_->setIconSize(QSize(14, 14));
-  transitionButton_->setAccessibleName(text("Take.Transition.Name"));
-  transitionButton_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-  auto *transitionMenu = new QMenu(transitionButton_);
-  auto *transitionPane = new QWidget;
-  auto *transitionForm = new QFormLayout(transitionPane);
-  transitionForm->setContentsMargins(8, 6, 8, 6);
+  // Only the kind: the duration is OBS's, set in OBS. Follow Program first, then OBS's transitions.
   transitions_ = new QComboBox;
   transitions_->setObjectName("transitions");
-  transitions_->setToolTip(text("Take.Transitions.Tip"));
-  duration_ = new QSpinBox;
-  duration_->setObjectName("transitionDuration");
-  duration_->setRange(minTransitionMs, maxTransitionMs);
-  duration_->setSingleStep(100);
-  duration_->setSuffix(QStringLiteral(" ms"));
-  duration_->setToolTip(text("Take.Duration.Tip"));
-  transitionForm->addRow(text("Take.Transition"), transitions_);
-  transitionForm->addRow(text("Take.Duration"), duration_);
-  auto *transitionAction = new QWidgetAction(transitionMenu);
-  transitionAction->setDefaultWidget(transitionPane);
-  transitionMenu->addAction(transitionAction);
-  connect(transitionButton_, &QPushButton::clicked, this, [this, transitionMenu] {
-    updateTake();
-    transitionMenu->exec(transitionButton_->mapToGlobal(QPoint(0, transitionButton_->height())));
-    // The duration may still be in the editor when the menu closes.
-    controller_->setTransition(transitions_->currentText(), duration_->value());
+  transitions_->setAccessibleName(text("Take.Transition.Name"));
+  transitions_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+  transitions_->setMinimumContentsLength(3);
+  connect(transitions_, &QComboBox::activated, this, [this](int index) {
+    controller_->setTransition(transitions_->itemData(index).toString());
   });
-  discard_ = iconButton(icon::cross, text("Take.Discard.Tip"), QStringLiteral("×"));
+  discard_ = iconButton(icon::undo, text("Take.Discard.Tip"), QStringLiteral("↺"));
   discard_->setObjectName("discard");
   discard_->setAccessibleName(text("Take.Discard"));
   take_ = new QPushButton(QStringLiteral("TAKE"));
   take_->setObjectName("take");
-  take_->setMinimumSize(72, 26);
+  take_->setMinimumSize(72, 26); // The suite's TAKE: never narrower, never the whole row.
   QFont takeFont = take_->font();
   takeFont.setBold(true);
   take_->setFont(takeFont);
   // Red while it has something to put on air, like the TAKE key of a switcher.
-  takeRow->addWidget(transitionButton_, 1);
-  takeRow->addWidget(discard_);
+  takeRow->addWidget(transitions_, 1);
   takeRow->addWidget(take_);
+  takeRow->addWidget(discard_);
   connect(take_, &QPushButton::clicked, this, &MatrixDock::doTake);
   connect(discard_, &QPushButton::clicked, controller_, &MatrixController::discardPending);
-  connect(transitions_, &QComboBox::activated, this, [this] {
-    controller_->setTransition(transitions_->currentText(), duration_->value());
-  });
-  connect(duration_, &QSpinBox::editingFinished, this, [this] {
-    controller_->setTransition(transitions_->currentText(), duration_->value());
-  });
   auto *takeShortcut = new QShortcut(takeKeys(), this);
   takeShortcut->setContext(Qt::WidgetWithChildrenShortcut);
   connect(takeShortcut, &QShortcut::activated, this, &MatrixDock::doTake);
-  root->addWidget(takeBar_);
 
   // Outputs: a heading that opens the list, with the actions that concern all outputs.
   auto *outputsHeading = new QHBoxLayout;
@@ -979,7 +1005,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   versionLabel->setVisible(!running.startsWith(QStringLiteral(EASY_MATRIX_TESTED_OBS)));
   root->addWidget(versionLabel);
   versionText_ = version;
-  runningObs_ = obsHost ? running : QString();
+  root->addWidget(takeBar_); // Last: the panel ends with putting on air, as in the whole suite.
 
   connect(controller_, &MatrixController::topologyChanged, this, [this] {
     rebuildMatrix();
@@ -1013,28 +1039,45 @@ void MatrixDock::showEvent(QShowEvent *event)
 }
 void MatrixDock::refreshIcons()
 {
-  if (!modeTabs_)
+  if (!matrixView_)
     return;
   const QColor color = look::text; // The panel keeps its dark look on every OBS theme.
-  modeTabs_->setTabIcon(0, svgIcon(matrixIcon, color));
-  modeTabs_->setTabIcon(1, svgIcon(presetIcon, color));
+  matrixView_->setIcon(svgIcon(matrixIcon, color));
+  // Grey when off, light when on; Preview's is dark on its orange, as its text was.
+  const auto modeIcon = [](const char *body, const QColor &on) {
+    QIcon result;
+    result.addPixmap(svgPixmap(body, look::muted), QIcon::Normal, QIcon::Off);
+    result.addPixmap(svgPixmap(body, on), QIcon::Normal, QIcon::On);
+    return result;
+  };
+  directToggle_->setIcon(modeIcon(icon::direct, look::text));
+  takeToggle_->setIcon(modeIcon(icon::preview, QColor(0x1B, 0x13, 0x05)));
+  presetView_->setIcon(svgIcon(presetIcon, color));
   listLayout_->setIcon(svgIcon(listIcon, color));
   gridLayout_->setIcon(svgIcon(gridIcon, color));
-  transitionButton_->setIcon(svgIcon(icon::transition, color));
   // Without the SVG plugin an icon-only button would be blank: fall back to words.
   const bool missing = listLayout_->icon().isNull();
+  // Without the SVG plugin: a letter in each, at the same size.
+  matrixView_->setToolButtonStyle(missing ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
+  directToggle_->setToolButtonStyle(missing ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
+  takeToggle_->setToolButtonStyle(missing ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
+  presetView_->setToolButtonStyle(missing ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
+  matrixView_->setText(text("Tab.Matrix").left(1));
+  presetView_->setText(text("Tab.Presets").left(1));
   listLayout_->setText(missing ? QStringLiteral("E") : QString());
   gridLayout_->setText(missing ? QStringLiteral("G") : QString());
 
 }
 void MatrixDock::updateOutputsVisibility()
 {
-  const bool presetMode = controller_->viewMode() == QStringLiteral("preset");
-  const int rows = int(controller_->outputs().size());
-  // Preset mode has no matrix, so this list is what says what is on air.
-  const bool open = presetMode || rows == 0 || controller_->outputsExpanded();
+  // The rows shown: a control-room screen has none, so it takes no room either.
+  int rows = 0;
+  for (const auto *o : controller_->outputs())
+    rows += controller_->isControlScreen(o->assignment.displayId) ? 0 : 1;
+  // Open or closed by the user, in both views: the same choice for Matrice and Preset.
+  const bool open = rows == 0 || controller_->outputsExpanded();
   outputsToggle_->setChecked(open);
-  outputsToggle_->setEnabled(!presetMode && rows > 0);
+  outputsToggle_->setEnabled(rows > 0);
   outputsToggle_->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
   outputsScroll_->setVisible(open);
   // One line per output, 30 points high. Up to four show without scrolling.
@@ -1046,8 +1089,8 @@ void MatrixDock::applyView()
   const bool presetMode = controller_->viewMode() == QStringLiteral("preset");
   pages_->setCurrentIndex(presetMode ? 1 : 0);
   {
-    const QSignalBlocker blocker(modeTabs_);
-    modeTabs_->setCurrentIndex(presetMode ? 1 : 0);
+    matrixView_->setChecked(!presetMode);
+    presetView_->setChecked(presetMode);
   }
   for (auto *button : layouts_->buttons())
     button->setChecked(button->property("value").toString() == controller_->presetLayout());
@@ -1073,48 +1116,54 @@ void MatrixDock::doTake()
   controller_->take();
   takeTimer_->start();
 }
+void MatrixDock::refreshTransitions()
+{
+  const QSignalBlocker blocker(transitions_);
+  if (!controller_->engine()->features().transitions) {
+    transitions_->clear();
+    // This engine cuts: say so instead of offering transitions it does not have.
+    transitions_->addItem(text("Take.Cut"), QString());
+    transitions_->setToolTip(text("Take.Cut.Tip"));
+    transitions_->setEnabled(false);
+    return;
+  }
+  const QString own = controller_->transitionName();
+  const QStringList names = controller_->availableTransitions();
+  const QString current = controller_->engine()->currentTransitionName();
+  const QString program = current.isEmpty() ? text("Take.Transition.Fade") : current;
+  // Its own one, while OBS has it; otherwise Follow Program, as the controller does.
+  const bool hasOwn = !own.isEmpty() && names.contains(own);
+  // Rebuilt only when OBS's list changed: this runs often, and an open list must stay open.
+  QStringList shown;
+  for (int i = 1; i < transitions_->count(); ++i)
+    shown.append(transitions_->itemText(i));
+  if (shown != names || transitions_->count() == 0 || !transitions_->itemData(0).toString().isEmpty() ||
+      transitions_->itemText(0) != text("Take.Transition.Follow")) {
+    transitions_->clear();
+    transitions_->addItem(text("Take.Transition.Follow"), QString());
+    for (const auto &name : names)
+      transitions_->addItem(name, name);
+  }
+  transitions_->setItemData(0, text("Take.Transition.Follow.Tip").arg(program), Qt::ToolTipRole);
+  transitions_->setCurrentIndex(hasOwn ? transitions_->findData(own) : 0);
+  transitions_->setToolTip(hasOwn ? text("Take.Transition.Own.Tip").arg(own) : text("Take.Transition.Follow.Tip").arg(program));
+}
 void MatrixDock::updateTake()
 {
   const bool on = controller_->takeMode();
   takeToggle_->setChecked(on);
   directToggle_->setChecked(!on);
-  takeBar_->setVisible(on);
-  const auto names = controller_->availableTransitions();
-  QStringList shown;
-  for (int i = 0; i < transitions_->count(); ++i)
-    shown.append(transitions_->itemText(i));
-  const QSignalBlocker blocker(transitions_);
-  if (shown != names) {
-    transitions_->clear();
-    transitions_->addItems(names);
-  }
-  int index = transitions_->findText(controller_->transitionName());
-  if (index < 0) // Not chosen yet, or gone from OBS: what the controller falls back to.
-    index = qMax(0, transitions_->findText(QStringLiteral("Dissolvenza")) >= 0 ? transitions_->findText(QStringLiteral("Dissolvenza"))
-                                                                              : transitions_->findText(QStringLiteral("Fade")));
-  transitions_->setCurrentIndex(index);
-  if (!duration_->hasFocus()) {
-    const QSignalBlocker spinBlocker(duration_);
-    duration_->setValue(controller_->transitionDuration());
-  }
+  refreshTransitions();
   const bool pending = controller_->hasPendingTake();
   int prepared = 0;
   for (const auto &o : controller_->outputs())
     prepared += o->pending && !controller_->isControlScreen(o->assignment.displayId) ? 1 : 0;
   prepared += controller_->programPending().isEmpty() ? 0 : 1;
-  take_->setText(prepared ? QStringLiteral("TAKE %1").arg(prepared) : QStringLiteral("TAKE"));
+
   take_->setEnabled(on && pending);
   discard_->setEnabled(on && pending);
-  // The button says what TAKE will do: the transition and its duration, as text.
-  transitionButton_->setText(QStringLiteral("%1 · %2 ms ▾").arg(transitions_->currentText()).arg(controller_->transitionDuration()));
-  transitionButton_->setToolTip(text("Take.Transition.Tip"));
-  if (!controller_->engine()->features().transitions) {
-    // This engine cuts: say so instead of offering transitions it does not have.
-    transitionButton_->setText(text("Take.Cut"));
-    transitionButton_->setToolTip(text("Take.Cut.Tip"));
-    transitionButton_->setEnabled(false);
-  }
-  take_->setToolTip(pending ? text("Take.Tip").arg(takeKeys().toString(QKeySequence::NativeText))
+  // Always "TAKE", as in the whole suite: how many outputs it puts on air is in its tooltip.
+  take_->setToolTip(pending ? text("Take.Tip").arg(prepared).arg(takeKeys().toString(QKeySequence::NativeText))
                             : text("Take.Nothing.Tip"));
   multiviewButton_->setChecked(controller_->multiviewOpen());
   patternButton_->setChecked(controller_->hasTestPatterns());
@@ -1123,9 +1172,76 @@ void MatrixDock::updateTake()
 }
 QDialog *MatrixDock::createAboutDialog()
 {
-  return about::createDialog(this, {QStringLiteral("EasyMatrix"), QStringLiteral(EASY_MATRIX_VERSION),
-    QStringLiteral(EASY_MATRIX_TESTED_OBS), runningObs_, QStringLiteral("https://github.com/YearNorth/easy-matrix"),
-    styleSheet()});
+  auto *dialog = new QDialog(this);
+  dialog->setObjectName("aboutDialog");
+  dialog->setWindowTitle(text("About.Title"));
+  auto *layout = new QVBoxLayout(dialog);
+  layout->setContentsMargins(16, 14, 16, 12);
+  layout->setSpacing(6);
+  auto *title = new QLabel(QStringLiteral("EasyMatrix " EASY_MATRIX_VERSION));
+  title->setObjectName("aboutTitle");
+  layout->addWidget(title);
+  // EasyMatrix by YearNorth: the mark drawn small, in the text colour, then the name and the site.
+  auto *brandRow = new QHBoxLayout;
+  brandRow->setSpacing(8);
+  auto *mark = new QLabel;
+  mark->setObjectName("aboutMark");
+  constexpr int markHeight = 12;
+  const int markWidth = qRound(markHeight * about::markAspect);
+  const QByteArray markSvg = QByteArray(about::markSvg).replace("COLOR", look::text.name().toLatin1())
+    .replace("WIDTH", QByteArray::number(markWidth * 2)).replace("HEIGHT", QByteArray::number(markHeight * 2));
+  QPixmap markPixmap;
+  if (markPixmap.loadFromData(markSvg, "SVG")) { // Without Qt's SVG plugin only the words remain.
+    markPixmap.setDevicePixelRatio(2.0);
+    mark->setPixmap(markPixmap);
+    mark->setAccessibleName(QStringLiteral("Y→N↑"));
+    brandRow->addWidget(mark);
+  } else {
+    delete mark;
+  }
+  auto *brand = new QLabel(QStringLiteral("by <a href=\"%1\" style=\"color:#e9eaf0\">%2</a>")
+    .arg(QString::fromUtf8(about::website), QString::fromUtf8(about::brand)));
+  brand->setObjectName("aboutBrand");
+  brand->setTextFormat(Qt::RichText);
+  brand->setOpenExternalLinks(true);
+  brand->setToolTip(QString::fromUtf8(about::website));
+  brandRow->addWidget(brand);
+  brandRow->addStretch();
+  layout->addLayout(brandRow);
+  auto *author = new QLabel(text("About.Author").arg(QString::fromUtf8(about::author)));
+  author->setObjectName("aboutAuthor");
+  layout->addWidget(author);
+  auto *what = new QLabel(text("About.What"));
+  what->setWordWrap(true);
+  layout->addWidget(what);
+  auto *legal = new QLabel(text("About.Legal").arg(QString::fromUtf8(about::copyright),
+    QString::fromUtf8(about::license), versionText_));
+  legal->setObjectName("notice");
+  legal->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  layout->addWidget(legal);
+  layout->addSpacing(6);
+  auto *distribution = new QLabel(text("About.Distribution"));
+  distribution->setWordWrap(true);
+  layout->addWidget(distribution);
+  auto *support = new QLabel(text("About.Support"));
+  support->setWordWrap(true);
+  layout->addWidget(support);
+  auto *buttons = new QHBoxLayout;
+  buttons->setSpacing(6);
+  auto *donate = new QPushButton(text("About.Donate"));
+  donate->setObjectName("donate");
+  donate->setProperty("url", QString::fromUtf8(about::donateUrl));
+  donate->setToolTip(text("About.Donate.Tip").arg(QString::fromUtf8(about::donateUrl)));
+  connect(donate, &QPushButton::clicked, dialog, [] { QDesktopServices::openUrl(QUrl(QString::fromUtf8(about::donateUrl))); });
+  auto *close = new QPushButton(text("Common.Close"));
+  close->setDefault(true);
+  connect(close, &QPushButton::clicked, dialog, &QDialog::accept);
+  buttons->addWidget(donate);
+  buttons->addStretch();
+  buttons->addWidget(close);
+  layout->addLayout(buttons);
+  dialog->setMinimumWidth(320);
+  return dialog;
 }
 void MatrixDock::showAbout()
 {
@@ -1703,6 +1819,9 @@ void MatrixDock::rebuildOutputs()
 }
 void MatrixDock::updateRoutes()
 {
+  // A transition under way, from TAKE or from a click in Diretta: the bar under the TAKE follows it.
+  if (controller_->takeProgress() >= 0.0f && !takeTimer_->isActive())
+    takeTimer_->start();
   int connected = 0;
   int live = 0;
   int onAirCount = 0;

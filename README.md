@@ -6,11 +6,11 @@ Matrice video nativa C++/Qt per OBS: instrada scene e fonti verso schermi e fine
 
 ## Download
 
-Dalla [pagina delle release](https://github.com/YearNorth/easy-matrix/releases/latest), versione **2.1.0**:
+Dalla [pagina delle release](https://github.com/YearNorth/easy-matrix/releases/latest), versione **2.1.1**:
 
-- `EasyMatrix-2.1.0-macOS-arm64.zip`: Mac Apple Silicon, macOS 13 o successivo, OBS 33.0.1 nativo arm64. Firma ad hoc, senza notarizzazione Apple.
-- `EasyMatrix-2.1.0-Windows-x64.zip`: OBS 33.0.1 x64 su Windows, anche in emulazione su Windows ARM.
-- `EasyMatrix-2.1.0-Windows-arm64.zip`: OBS 33.0.1 ARM64 nativo su Windows ARM.
+- `EasyMatrix-2.1.1-macOS-arm64.zip`: Mac Apple Silicon, macOS 13 o successivo, OBS 33.0.1 nativo arm64. Firma ad hoc, senza notarizzazione Apple.
+- `EasyMatrix-2.1.1-Windows-x64.zip`: OBS 33.0.1 x64 su Windows, anche in emulazione su Windows ARM.
+- `EasyMatrix-2.1.1-Windows-arm64.zip`: OBS 33.0.1 ARM64 nativo su Windows ARM.
 - `SHA256SUMS.txt`: checksum dei download. Non è una firma digitale.
 
 Copertura dei sistemi e limiti delle prove: [Compatibilità](docs/COMPATIBILITY.md). Mac Intel e Linux non hanno un pacchetto.
@@ -94,4 +94,4 @@ Per firmare con Developer ID passa `--mac-sign-identity` allo script di packagin
 
 ## Autore e licenza
 
-Copyright © 2026 YearNorth. [Licenza GPL-2.0-or-later](LICENSE), [dipendenze](THIRD_PARTY_NOTICES.md). Il plugin non ha telemetria né aggiornamenti automatici e nessun pagamento passa da esso. Le sorgenti di OBS instradate possono comunque usare la rete e servizi propri.
+Copyright © 2026 YearNorth · Giordano Fiacchini. [Licenza GPL-2.0-or-later](LICENSE), [dipendenze](THIRD_PARTY_NOTICES.md). Il plugin non ha telemetria né aggiornamenti automatici e nessun pagamento passa da esso. Le sorgenti di OBS instradate possono comunque usare la rete e servizi propri.

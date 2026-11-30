@@ -1,6 +1,6 @@
 # EasyMatrix 2.1 — user guide
 
-Independent video routing for OBS Studio. EasyMatrix by YearNorth. Version 2.1.0, GPL-2.0-or-later.
+Independent video routing for OBS Studio. EasyMatrix by YearNorth, by Giordano Fiacchini. Version 2.1.1, GPL-2.0-or-later.
 
 EasyMatrix is **free and open source**: download it from the [GitHub releases](https://github.com/YearNorth/easy-matrix/releases/latest), use, modify and redistribute it under the GPL. It works offline, with no account and no activation; OBS sources that need the network still do. If you find it useful, you can support its development with an optional payment on the [EasyMatrix page](https://yearnorth.com/en/easymatrix) or with [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Before upgrading, export your scene collection and back up `plugin_config/easy-m
 
 ## macOS installation
 
-Extract `EasyMatrix-2.1.0-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
+Extract `EasyMatrix-2.1.1-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
 
 The standard package is **ad hoc signed and is not Apple notarized**. If macOS blocks it, verify the download's origin and checksum, then use **System Settings → Privacy & Security → Open Anyway**, if available. You can explicitly authorize just this copy with OBS closed:
 
@@ -24,7 +24,7 @@ This removes quarantine from this plugin and allows this unnotarized code to exe
 
 ## Windows installation
 
-Extract `EasyMatrix-2.1.0-Windows-x64.zip`, or `EasyMatrix-2.1.0-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
+Extract `EasyMatrix-2.1.1-Windows-x64.zip`, or `EasyMatrix-2.1.1-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
 
 When upgrading older packages, move **only** the old `easy-matrix.dll` out of `C:\Program Files\obs-studio\obs-plugins\64bit\`, or out of the old `plugins\easy-matrix\bin\64bit\` directory, and keep it as a backup. Restart OBS and open **Docks → EasyMatrix**.
 
@@ -34,8 +34,8 @@ For **portable OBS**, use `<OBS directory>\plugins\easy-matrix\easy-matrix.dll` 
 
 On a Windows ARM PC, pick the package that matches how OBS runs:
 
-- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.1.0-Windows-arm64.zip`.
-- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.1.0-Windows-x64.zip`.
+- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.1.1-Windows-arm64.zip`.
+- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.1.1-Windows-x64.zip`.
 
 To check, with OBS running: **Task Manager → Details**, right-click the column header → **Select columns → Architecture**; the `obs64.exe` row reads **ARM64** or **x64**. The wrong DLL is not loaded and the EasyMatrix dock does not appear. Both packages install to the same paths. The ARM64 DLL has been tested in native ARM64 OBS 33.0.1 on Windows 11 ARM in a virtual machine: see `COMPATIBILITY.md`.
 
@@ -51,7 +51,7 @@ Green means on air; orange indicates a pending TAKE or a warning; grey means sto
 
 ## Preview, TAKE and presets
 
-**Direct** switches immediately. **Preview** prepares changes; **TAKE** applies them using the selected transition. The transition is independent of OBS's main transition; the **duration** is one: OBS's transition duration, and changing it in the panel changes it in OBS (and the other way round). So a TAKE and a Program transition started together end together. Stingers and cuts have their own duration. **Discard** cancels prepared changes. TAKE shortcut: **Command Return** on Mac, **Ctrl Return** on Windows, while the dock has focus.
+In **Direct** every click goes on air at once, with the chosen transition (with a Cut, instantly). **Preview** prepares changes; **TAKE**, in the row at the bottom of the panel, applies them with the chosen transition. In the transition menu **Follow Program** uses the transition chosen in OBS, even when it changes; or pick an OBS transition for EasyMatrix only, independent of Program's. The **duration** is one: OBS's transition duration, changed in OBS. So a TAKE and a Program transition started together end together. Stingers and cuts have their own duration. **Discard** cancels prepared changes. TAKE shortcut: **Command Return** on Mac, **Ctrl Return** on Windows, while the dock has focus.
 
 **Program column.** The **Options** button turns on the **Program** column: OBS's Program, what goes to the stream and the recording, as one more column of the matrix, before the outputs. It takes OBS scenes only. In Direct a click puts the scene on Program at once, with OBS's transition (in the matrix the column is called **PGM**). In Studio Mode OBS does not take a new transition while one is running: a scene clicked meanwhile stays orange and goes on air as soon as the transition ends; clicking the scene on air cancels the wait. In Preview it prepares it: one **TAKE** puts outputs and Program on air together, and with the shared duration the transitions end together. With OBS in Studio Mode the prepared scene goes to OBS's preview too; from then on, a change of the preview in OBS is followed, and taking it in OBS clears the preparation. The preview OBS already has on its own is never taken as a preparation. Presets save the Program scene too and recall it with the outputs. To have the same video on the LED wall and in the stream, in sync and with one audio, use the **same source** in the custom scene and in the 16:9 OBS scene: it is one player, which does not restart moving from one to the other. The column is off at first, since it drives the stream, and the setting is saved with the mappings.
 

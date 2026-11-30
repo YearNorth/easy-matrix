@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 YearNorth
+# Copyright (C) 2026 Giordano Fiacchini
 cmake_minimum_required(VERSION 3.24)
-project(easy-matrix VERSION 2.1.0 LANGUAGES CXX)
+project(easy-matrix VERSION 2.1.1 LANGUAGES CXX)
 # The newest OBS release this plugin has been verified on. Update it after testing a new one.
 set(EASY_MATRIX_TESTED_OBS "33.0.1")
 
@@ -82,7 +82,6 @@ qt_add_resources(matrix-text easy-matrix-locale PREFIX "/easy-matrix/locale"
 add_library(matrix-panel STATIC
   src/projector.cpp src/render-surface.hpp
   src/matrix-controller.cpp src/matrix-controller.hpp
-  src/about.cpp src/about.hpp
   src/matrix-dock.cpp src/matrix-dock.hpp
   src/canvas-editor.cpp src/canvas-editor.hpp
   src/wide-scene-editor.cpp src/wide-scene-editor.hpp

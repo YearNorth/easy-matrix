@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // The standalone app's VideoEngine, on the suite's shared engine: inputs from NDI, capture
 // devices, files and colors, composed on the CPU with QPainter, on screens and on NDI. One

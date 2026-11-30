@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #include "about.hpp"
 #include "matrix-controller.hpp"
 #include "matrix-dock.hpp"
@@ -13,7 +13,7 @@
 OBS_DECLARE_MODULE()
 MODULE_EXPORT const char *obs_module_name(void) { return "EasyMatrix"; }
 MODULE_EXPORT const char *obs_module_description(void) { return "EasyMatrix by YearNorth: independent video routing and output mapping for OBS."; }
-MODULE_EXPORT const char *obs_module_author(void) { return matrix::about::brand; }
+MODULE_EXPORT const char *obs_module_author(void) { return matrix::about::author; }
 
 namespace {
 constexpr const char *dockId = "easy-matrix.dock";

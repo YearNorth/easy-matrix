@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #include "canvas-editor.hpp"
 #include "text.hpp"
 #include <QCheckBox>
@@ -305,8 +305,10 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
     mappingsBefore_.insert(o->assignment.displayId, o->mapping);
   }
   auto *layout = new QVBoxLayout(this);
-  // Which canvas, or which output on its own, and its name.
+  layout->setSpacing(8);
+  // Which canvas, or which output on its own, and its name; its size on a short row below.
   auto *top = new QHBoxLayout;
+  top->setSpacing(6);
   list_ = new QComboBox;
   list_->setObjectName("canvasList");
   list_->setMinimumContentsLength(14);
@@ -323,20 +325,36 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
   top->addWidget(add);
   top->addWidget(delete_);
   layout->addLayout(top);
-  // The outputs to tick, and the canvas itself.
+  size_ = new QLabel;
+  size_->setObjectName("canvasSize");
+  size_->setWordWrap(true);
+  layout->addWidget(size_);
+  // Three columns, as in the custom scene editor: the outputs, the canvas as large as it can be,
+  // the selected output's settings.
   auto *body = new QHBoxLayout;
+  body->setSpacing(10);
   outputs_ = new QListWidget;
   outputs_->setObjectName("canvasOutputs");
   outputs_->setToolTip(text("Canvas.Outputs.Tip"));
-  outputs_->setMaximumWidth(210);
+  outputs_->setFixedWidth(180);
+  // Long screen names end in "…" (the whole name is the item's tooltip), never a sideways scroll.
+  outputs_->setTextElideMode(Qt::ElideRight);
+  outputs_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   view_ = new CanvasView;
   body->addWidget(outputs_);
   body->addWidget(view_, 1);
-  layout->addLayout(body, 1);
-  // The selected output, to the pixel: where it is in the canvas, and its active area.
-  auto *exact = new QGridLayout;
-  selectedLabel_ = new QLabel;
-  selectedLabel_->setObjectName("canvasSelected");
+  auto *inspector = new QWidget;
+  inspector->setObjectName("canvasInspector");
+  inspector->setFixedWidth(250);
+  auto *panel = new QVBoxLayout(inspector);
+  panel->setContentsMargins(0, 0, 0, 0);
+  panel->setSpacing(6);
+  const auto heading = [](QWidget *label) {
+    QFont bold = label->font();
+    bold.setBold(true);
+    label->setFont(bold);
+    return label;
+  };
   const auto spin = [](int minimum, int maximum, const char *name) {
     auto *box = new QSpinBox;
     box->setRange(minimum, maximum);
@@ -344,6 +362,28 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
     box->setSuffix(QStringLiteral(" px"));
     return box;
   };
+  // A two by two grid: X and Y, then width and height.
+  const auto grid = [](QSpinBox *x, QSpinBox *y, QSpinBox *width, QSpinBox *height) {
+    auto *place = new QGridLayout;
+    place->setHorizontalSpacing(6);
+    place->setVerticalSpacing(6);
+    place->addWidget(new QLabel(QStringLiteral("X")), 0, 0);
+    place->addWidget(x, 0, 1);
+    place->addWidget(new QLabel(QStringLiteral("Y")), 0, 2);
+    place->addWidget(y, 0, 3);
+    place->addWidget(new QLabel(text("Settings.Width")), 1, 0);
+    place->addWidget(width, 1, 1);
+    place->addWidget(new QLabel(text("Settings.Height")), 1, 2);
+    place->addWidget(height, 1, 3);
+    place->setColumnStretch(1, 1);
+    place->setColumnStretch(3, 1);
+    return place;
+  };
+  selectedLabel_ = new QLabel;
+  selectedLabel_->setObjectName("canvasSelected");
+  selectedLabel_->setWordWrap(true);
+  panel->addWidget(selectedLabel_);
+  // Where the selected output is in the canvas.
   x_ = spin(-positionLimit, positionLimit, "canvasX");
   y_ = spin(-positionLimit, positionLimit, "canvasY");
   width_ = spin(1, maxSurfacePixels, "canvasWidth");
@@ -351,16 +391,11 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
   realSize_ = new QPushButton(text("Canvas.RealSize"));
   realSize_->setObjectName("canvasRealSize");
   realSize_->setToolTip(text("Canvas.RealSize.Tip"));
-  exact->addWidget(selectedLabel_, 0, 0, 1, 9);
-  exact->addWidget(new QLabel(QStringLiteral("X")), 1, 0);
-  exact->addWidget(x_, 1, 1);
-  exact->addWidget(new QLabel(QStringLiteral("Y")), 1, 2);
-  exact->addWidget(y_, 1, 3);
-  exact->addWidget(new QLabel(text("Settings.Width")), 1, 4);
-  exact->addWidget(width_, 1, 5);
-  exact->addWidget(new QLabel(text("Settings.Height")), 1, 6);
-  exact->addWidget(height_, 1, 7);
-  exact->addWidget(realSize_, 1, 8);
+  panel->addSpacing(4);
+  panel->addWidget(heading(new QLabel(text("Wide.Placement"))));
+  panel->addLayout(grid(x_, y_, width_, height_));
+  panel->addWidget(realSize_);
+  // Its active area, in its own pixels.
   areaOn_ = new QCheckBox(text("Settings.Area"));
   areaOn_->setObjectName("canvasAreaOn");
   areaOn_->setToolTip(text("Canvas.Area.Tip"));
@@ -368,50 +403,47 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
   areaY_ = spin(0, maxSurfacePixels - 1, "canvasAreaY");
   areaWidth_ = spin(1, maxSurfacePixels, "canvasAreaWidth");
   areaHeight_ = spin(1, maxSurfacePixels, "canvasAreaHeight");
-  exact->addWidget(areaOn_, 2, 0, 1, 9);
-  exact->addWidget(new QLabel(QStringLiteral("X")), 3, 0);
-  exact->addWidget(areaX_, 3, 1);
-  exact->addWidget(new QLabel(QStringLiteral("Y")), 3, 2);
-  exact->addWidget(areaY_, 3, 3);
-  exact->addWidget(new QLabel(text("Settings.Width")), 3, 4);
-  exact->addWidget(areaWidth_, 3, 5);
-  exact->addWidget(new QLabel(text("Settings.Height")), 3, 6);
-  exact->addWidget(areaHeight_, 3, 7);
-  layout->addLayout(exact);
-  // The whole canvas: arrangement and how the picture fills it.
-  auto *whole = new QHBoxLayout;
-  whole->addWidget(new QLabel(text("Canvas.Layout")));
+  panel->addSpacing(4);
+  panel->addWidget(heading(areaOn_));
+  panel->addLayout(grid(areaX_, areaY_, areaWidth_, areaHeight_));
+  // The whole canvas: how the outputs are arranged and how the picture fills it.
+  panel->addSpacing(4);
+  panel->addWidget(heading(new QLabel(text("Canvas.Layout"))));
+  auto *arrangement = new QHBoxLayout;
+  arrangement->setSpacing(6);
   for (const auto &[label, columns, name] : {std::tuple{text("Canvas.Row"), 0, "canvasRow"}, std::tuple{text("Canvas.Column"), -1, "canvasColumn"},
                                              std::tuple{text("Canvas.Grid"), 1, "canvasGrid"}}) {
     auto *button = new QPushButton(label);
     button->setObjectName(name);
     const int c = columns;
     connect(button, &QPushButton::clicked, this, [this, c] { arrange(c); });
-    whole->addWidget(button);
+    arrangement->addWidget(button, 1);
     arrangeButtons_.append(button);
   }
-  whole->addStretch();
+  panel->addLayout(arrangement);
   fit_ = new QComboBox;
   fit_->setObjectName("canvasFit");
-  whole->addWidget(new QLabel(text("Settings.Fit")));
-  whole->addWidget(fit_);
-  layout->addLayout(whole);
-  size_ = new QLabel;
-  size_->setObjectName("canvasSize");
-  size_->setWordWrap(true);
-  layout->addWidget(size_);
+  panel->addSpacing(4);
+  panel->addWidget(heading(new QLabel(text("Settings.Fit"))));
+  panel->addWidget(fit_);
+  panel->addStretch(1);
+  body->addWidget(inspector);
+  layout->addLayout(body, 1);
+  // The identification beside the buttons, not on a line of its own.
+  auto *bottom = new QHBoxLayout;
   identify_ = new QCheckBox(text("Canvas.Identify"));
   identify_->setObjectName("canvasIdentify");
   identify_->setChecked(controller_->engine()->features().testPatterns);
   identify_->setVisible(controller_->engine()->features().testPatterns);
-  layout->addWidget(identify_);
+  bottom->addWidget(identify_, 1);
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
   // Qt's own words follow Qt's translations, not the panel's: say them in the panel's language.
   buttons->button(QDialogButtonBox::Ok)->setText(text("Common.Ok"));
   buttons->button(QDialogButtonBox::Cancel)->setText(text("Common.Cancel"));
   connect(buttons, &QDialogButtonBox::accepted, this, &CanvasEditor::accept);
   connect(buttons, &QDialogButtonBox::rejected, this, &CanvasEditor::reject);
-  layout->addWidget(buttons);
+  bottom->addWidget(buttons);
+  layout->addLayout(bottom);
 
   connect(list_, &QComboBox::currentIndexChanged, this, [this](int index) {
     if (updating_)
@@ -521,7 +553,7 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
             : current() && !current()->members.isEmpty() ? current()->members.front().displayId : QString();
   identify();
   refresh();
-  resize(760, 600);
+  resize(940, 560);
 }
 CanvasEditor::~CanvasEditor() = default;
 Canvas *CanvasEditor::current()
@@ -612,6 +644,7 @@ void CanvasEditor::refresh()
     if (controller_->isControlScreen(id) && !(c && c->contains(id)))
       continue; // The control room's screens are not offered.
     auto *item = new QListWidgetItem(QStringLiteral("%1 · %2").arg(title, o->assignment.displayName));
+    item->setToolTip(item->text());
     item->setData(Qt::UserRole, id);
     item->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled);
     item->setCheckState(c && c->contains(id) ? Qt::Checked : Qt::Unchecked);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // How the OBS engine feeds its windows: what a surface draws, and the multiviewer's tiles.
 // Only obs-surface.cpp and the OBS adapter use these.

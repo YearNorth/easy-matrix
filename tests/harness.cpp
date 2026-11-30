@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 // Standalone real-libobs laboratory; no OBS profile or scene collection is modified.
 #include "matrix-controller.hpp"
 #include "obs-video-engine.hpp"
@@ -31,6 +31,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
+#include <QLayout>
 #include <QProgressBar>
 #include <QPainter>
 #include <QPushButton>
@@ -684,6 +685,9 @@ int main(int argc, char **argv)
   auto *redScene = obs_scene_create("Scena test · rosso");
   obs_scene_add(redScene, sources[2]);
   auto *engine = new matrix::ObsVideoEngine(false);
+  // OBS's chosen transition in the laboratory: a cut, so a click in Diretta (which follows it)
+  // shows at once and the rendering checks read the new picture. Fades are tested on purpose.
+  engine->setLabCurrentTransition(QStringLiteral("Taglio"));
   auto *controller = new matrix::MatrixController(engine);
   QTemporaryDir mappingStore;
   controller->setMappingStore(mappingStore.filePath("mappings.json"));
@@ -806,8 +810,8 @@ int main(int argc, char **argv)
     const auto binary = app.arguments()[pluginArgument + 1].toUtf8();
     check(obs_open_module(&module, binary.constData(), "") == MODULE_SUCCESS,
           "Packaged plugin loads and passes the libobs module ABI/export checks");
-    check(module && QString::fromUtf8(obs_get_module_author(module)) == QStringLiteral("YearNorth"),
-          "The packaged plugin tells OBS its author is YearNorth");
+    check(module && QString::fromUtf8(obs_get_module_author(module)) == QStringLiteral("Giordano Fiacchini"),
+          "The packaged plugin tells OBS who its author is");
     // No obs_init_module: the harness is not the full OBS frontend.
   }
   if (selfTest && !controller->outputs().empty()) {
@@ -855,9 +859,18 @@ int main(int argc, char **argv)
       check(takeMinimum.width() <= 320 && takeMinimum.height() <= 320, "With Preview/TAKE on, the panel fits in 320x320 points");
       check(dock->findChild<QPushButton *>(QStringLiteral("take"))->text() == QStringLiteral("TAKE") &&
         dock->findChild<QPushButton *>(QStringLiteral("take"))->width() >= dock->findChild<QPushButton *>(QStringLiteral("take"))->sizeHint().width() &&
-        dock->findChild<QToolButton *>(QStringLiteral("takeToggle"))->width() >= dock->findChild<QToolButton *>(QStringLiteral("takeToggle"))->sizeHint().width() &&
         dock->findChild<QToolButton *>(QStringLiteral("directToggle"))->isChecked() == !controller->takeMode(),
-        "Preview and TAKE have room for their whole text");
+        "TAKE has room for its whole text");
+      {
+        auto *directButton = dock->findChild<QToolButton *>(QStringLiteral("directToggle"));
+        auto *previewButton = dock->findChild<QToolButton *>(QStringLiteral("takeToggle"));
+        check(!directButton->icon().isNull() && !previewButton->icon().isNull() &&
+          directButton->toolButtonStyle() == Qt::ToolButtonIconOnly && previewButton->toolButtonStyle() == Qt::ToolButtonIconOnly &&
+          directButton->width() == 32 && previewButton->width() == 32 && directButton->height() == 26 &&
+          directButton->accessibleName() == QStringLiteral("Diretta") && !previewButton->accessibleName().isEmpty() &&
+          !directButton->toolTip().isEmpty() && !previewButton->toolTip().isEmpty(),
+          "Diretta and Preview are icon buttons like Matrice and Preset, named in tooltips and for screen readers");
+      }
       {
         // The same panel in English, as OBS set to English shows it: every text found, still compact.
         matrix::setLanguage(QStringLiteral("en-US"));
@@ -905,13 +918,21 @@ int main(int argc, char **argv)
         matrix::setLanguage(QStringLiteral("it-IT"));
       }
       controller->setTakeMode(false);
+      check(dock->findChild<QWidget *>(QStringLiteral("takeBar"))->isVisible() &&
+        !dock->findChild<QPushButton *>(QStringLiteral("take"))->isEnabled() &&
+        !dock->findChild<QPushButton *>(QStringLiteral("discard"))->isEnabled() &&
+        dock->findChild<QComboBox *>(QStringLiteral("transitions"))->isEnabled(),
+        "In Diretta the TAKE row stays: TAKE and Scarta off, the transition still chosen there");
       auto *outputsList = dock->findChild<QScrollArea *>();
       auto *outputsToggle = dock->findChild<QToolButton *>(QStringLiteral("outputsToggle"));
       check(outputsList->isHidden() && outputsToggle->isEnabled(), "The outputs list starts collapsed in matrix mode");
       outputsToggle->click();
       check(!outputsList->isHidden() && controller->outputsExpanded(), "The outputs list opens with a click");
       controller->setViewMode("preset");
-      check(!outputsList->isHidden() && !outputsToggle->isEnabled(), "The outputs list stays open in preset mode");
+      check(!outputsList->isHidden() && outputsToggle->isEnabled(), "In preset mode the outputs list keeps its state and can be closed");
+      outputsToggle->click();
+      check(outputsList->isHidden() && !controller->outputsExpanded(), "The outputs list closes in preset mode too");
+      outputsToggle->click();
       controller->setViewMode("matrix");
       outputsToggle->click();
       check(outputsList->isHidden() && !controller->outputsExpanded(), "The outputs list closes again in matrix mode");
@@ -923,16 +944,24 @@ int main(int argc, char **argv)
       check(table->rowCount() < allRows && table->rowCount() >= 1 && filterButton->isChecked(), "Filtering hides inputs and lights the button, keeping Follow Program");
       filterMenu->actions()[0]->trigger();
       check(table->rowCount() == allRows && !filterButton->isChecked(), "Removing the filter restores the inputs");
-      auto *modeTabs = dock->findChild<QTabBar *>(QStringLiteral("modeTabs"));
-      check(modeTabs && modeTabs->count() == 2 && !modeTabs->tabIcon(0).isNull() && !modeTabs->tabIcon(1).isNull(), "Matrix and Preset are tabs with icons");
+      auto *matrixView = dock->findChild<QToolButton *>(QStringLiteral("matrixView"));
+      auto *presetView = dock->findChild<QToolButton *>(QStringLiteral("presetView"));
+      check(matrixView && presetView && !matrixView->icon().isNull() && !presetView->icon().isNull() &&
+        matrixView->toolButtonStyle() == Qt::ToolButtonIconOnly && presetView->toolButtonStyle() == Qt::ToolButtonIconOnly,
+        "Matrix and Preset are icon buttons, with no text");
+      check(matrixView->width() == presetView->width() && matrixView->width() == 32 && matrixView->height() == 26 &&
+        matrixView->accessibleName() == QStringLiteral("Matrice") && presetView->accessibleName() == QStringLiteral("Preset") &&
+        !matrixView->toolTip().isEmpty() && !presetView->toolTip().isEmpty(),
+        "The view buttons are as wide as their icon, named for screen readers and in their tooltips");
       check(!dock->findChild<QPushButton *>(QStringLiteral("listLayout"))->icon().isNull() &&
         !dock->findChild<QPushButton *>(QStringLiteral("gridLayout"))->icon().isNull(), "The preset layouts are icon buttons");
-      modeTabs->setCurrentIndex(1);
-      check(controller->viewMode() == QStringLiteral("preset"), "The Preset tab switches the view");
-      modeTabs->setCurrentIndex(0);
-      check(controller->viewMode() == QStringLiteral("matrix"), "The Matrix tab switches the view back");
+      presetView->click();
+      check(controller->viewMode() == QStringLiteral("preset") && presetView->isChecked() && !matrixView->isChecked(),
+        "The Preset button switches the view");
+      matrixView->click();
+      check(controller->viewMode() == QStringLiteral("matrix") && matrixView->isChecked(), "The Matrix button switches the view back");
       controller->setViewMode("preset");
-      check(modeTabs->currentIndex() == 1, "The tabs follow a view loaded from the collection");
+      check(presetView->isChecked() && !matrixView->isChecked(), "The view buttons follow a view loaded from the collection");
       controller->setViewMode("matrix");
       check(!dock->findChild<QPushButton *>(QStringLiteral("blackout")), "There is no blackout control");
       // The panel has its own look, from the approved draft, set on the panel only: the rest of
@@ -955,8 +984,7 @@ int main(int argc, char **argv)
           texts.append(label->text());
         const QString all = texts.join(QChar('\n'));
         auto *donate = about->findChild<QPushButton *>(QStringLiteral("donate"));
-        check(all.contains(QStringLiteral("Sviluppato da Giordano Fiacchini")) && all.contains(QStringLiteral("© 2026 YearNorth · Licenza")) &&
-          all.count(QStringLiteral("Giordano Fiacchini")) == 1 &&
+        check(all.contains(QStringLiteral("Sviluppato da Giordano Fiacchini")) && all.contains(QStringLiteral("© 2026 YearNorth · Giordano Fiacchini")) &&
           all.contains(QStringLiteral("YearNorth")) && all.contains(QStringLiteral("https://yearnorth.com")) &&
           all.contains(QStringLiteral("GPL-2.0-or-later")) && all.contains(QStringLiteral(EASY_MATRIX_VERSION)) &&
           all.contains(QStringLiteral("è gratuito e open source")) && all.contains(QStringLiteral("ridistribuirlo")) &&
@@ -966,10 +994,6 @@ int main(int argc, char **argv)
         check(donate && donate->text() == QStringLiteral("Offrimi un caffè") &&
           donate->property("url").toString() == QStringLiteral("https://buymeacoffee.com/yearnorth") &&
           !about->findChild<QCheckBox *>(), "The i button is information only, with Buy Me a Coffee for donations");
-        auto *page = about->findChild<QPushButton *>(QStringLiteral("productPage"));
-        check(page && page->property("url").toString() == QStringLiteral("https://yearnorth.com/it/easymatrix#get-plugin") &&
-          about->windowTitle() == QStringLiteral("Informazioni su EasyMatrix"),
-          "Informazioni links to the plugin's page on the site, as in every YearNorth plugin");
         // EASY_MATRIX_ABOUT_PNG=<file>: a picture of the dialog, for checking its look.
         if (const auto png = qEnvironmentVariable("EASY_MATRIX_ABOUT_PNG"); !png.isEmpty()) {
           about->show();
@@ -998,12 +1022,36 @@ int main(int argc, char **argv)
         for (auto *button : dock->findChildren<QPushButton *>())
           if (button->property("iconOnly").toBool())
             stillSquare = stillSquare && button->sizeHint() == QSize(26, 26) && button->minimumWidth() <= 26 && button->maximumWidth() >= 26 && button->width() == 26 && button->height() == 26;
+        // Yami's margins above and below every button and field too, which cut the outputs' buttons.
+        // Elsewhere the panel keeps the theme's own, as QuickOverlay and TimeManager do.
+        qApp->setStyleSheet(QStringLiteral("QPushButton { min-width: 40px; padding: 4px 12px; min-height: 30px; height: 20px; max-height: 20px; }"
+                                           "QComboBox, QPushButton { margin-top: 2px; margin-bottom: 2px; }"));
+        QCoreApplication::processEvents();
+        bool insideRows = true;
+        int rowButtons = 0;
+        for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
+          for (auto *button : row->findChildren<QPushButton *>()) {
+            ++rowButtons;
+            insideRows = insideRows && row->rect().contains(button->geometry()) && button->sizeHint().height() == 26;
+          }
+        check(rowButtons >= 2 && insideRows, "Under a theme with margins, the outputs' buttons fit their row, whole");
         qApp->setStyleSheet(QString());
         QCoreApplication::processEvents();
         check(stillSquare, "Icon buttons stay square under a theme that widens push buttons");
         check(ownIcons, "Icon buttons carry the plugin's icons and no OBS theme class");
         auto *discardButton = dock->findChild<QPushButton *>(QStringLiteral("discard"));
         check(discardButton->property("iconOnly").toBool() && discardButton->accessibleName() == QStringLiteral("Scarta"), "Scarta is an icon with its name for screen readers");
+        auto *takeBarWidget = dock->findChild<QWidget *>(QStringLiteral("takeBar"));
+        auto *takeButtonInRow = dock->findChild<QPushButton *>(QStringLiteral("take"));
+        auto *transitionsInRow = dock->findChild<QComboBox *>(QStringLiteral("transitions"));
+        auto *rootLayout = dock->layout();
+        check(rootLayout->itemAt(rootLayout->count() - 1)->widget() == takeBarWidget,
+          "The TAKE row is the last of the panel");
+        auto *takeRowLayout = takeBarWidget->layout()->itemAt(0)->layout();
+        check(takeRowLayout && takeRowLayout->indexOf(transitionsInRow) == 0 && takeRowLayout->indexOf(takeButtonInRow) == 1 &&
+          takeRowLayout->indexOf(discardButton) == 2 && takeRowLayout->spacing() == 6,
+          "Transition, TAKE and Scarta in that order, the same space between them");
+        check(!dock->findChild<QSpinBox *>(QStringLiteral("transitionDuration")), "The TAKE has no duration of its own: it is OBS's");
       }
       }
       // Follow Program: the Program output, never a source reference that could dangle.
@@ -1377,6 +1425,11 @@ int main(int argc, char **argv)
         const QString route = controller->output(id)->assignment.sourceUuid;
         const bool wasRunning = out->projector;
         const auto columns = table->columnCount();
+        auto *outputsArea = dock->findChild<QScrollArea *>();
+        const int listHeight = outputsArea ? outputsArea->height() : 0;
+        int rowsShown = 0;
+        for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
+          rowsShown += row->property("displayId").toString().isEmpty() ? 0 : 1;
         bool offered = false;
         QTimer::singleShot(200, [&] {
           for (auto *menu : QApplication::topLevelWidgets())
@@ -1393,6 +1446,11 @@ int main(int argc, char **argv)
         bool rowGone = true;
         for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
           rowGone = rowGone && row->property("displayId").toString() != id;
+        // The list of outputs shrinks by that row: no empty line where the screen was.
+        const int rowsAfter = rowsShown - 1;
+        const bool listShrinks = outputsArea && (rowsAfter >= 4 ? outputsArea->height() == listHeight
+                                                                : outputsArea->height() < listHeight);
+        check(listShrinks, "The outputs list loses the control-room screen's row, with no empty line left");
         controller->start(id);
         controller->openMultiview();
         settle();
@@ -2446,7 +2504,8 @@ int main(int argc, char **argv)
       controller->setTransition(QStringLiteral("Dissolvenza"), 1600);
       check(obsChannel(tk).transition && std::string(obs_source_get_id(obsChannel(tk).transition)) == "fade_transition" && activeOf(obsChannel(tk).transition) == sources[0],
         "Choosing a transition rebuilds it on what is on air");
-      check(takeButton->text() == QStringLiteral("TAKE 1"), "TAKE says how many outputs it will put on air");
+      check(takeButton->text() == QStringLiteral("TAKE") && takeButton->toolTip().contains(QStringLiteral(": 1 (")),
+        "TAKE always says TAKE, as in the whole suite; how many outputs it puts on air is in its tooltip");
       {
         QWidget *takeRow = nullptr;
         for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
@@ -2461,8 +2520,9 @@ int main(int argc, char **argv)
       takeButton->click();
       check(!tk->pending && tk->assignment.sourceUuid == red && activeOf(obsChannel(tk).transition) == sources[2], "TAKE puts the prepared route on air");
       waitMs(100);
-      check(dock->findChild<QProgressBar *>(QStringLiteral("takeProgress"))->isVisible() && controller->takeProgress() > 0.0f,
+      check(dock->findChild<QWidget *>(QStringLiteral("takeProgress"))->isVisible() && controller->takeProgress() > 0.0f,
         "A bar shows the TAKE in progress");
+      check(!dock->findChild<QProgressBar *>(), "The TAKE bar is drawn by the plugin, not a QProgressBar in the system colour");
       waitMs(250);
       check(sideOf(obsChannel(tk).transition, OBS_TRANSITION_SOURCE_A) == sources[0] && sideOf(obsChannel(tk).transition, OBS_TRANSITION_SOURCE_B) == sources[2] &&
         obs_source_showing(sources[0]) && obs_source_showing(sources[2]), "During the fade both sources are shown");
@@ -2567,7 +2627,8 @@ int main(int argc, char **argv)
         table->cellClicked(rowA, programCol);
         auto *programTake = dock->findChild<QPushButton *>(QStringLiteral("take"));
         check(engine->programScene() == sceneB && controller->programPending() == sceneA &&
-          table->item(rowA, programCol)->data(Qt::UserRole + 5).toBool() && programTake->text() == QStringLiteral("TAKE 2"),
+          table->item(rowA, programCol)->data(Qt::UserRole + 5).toBool() && programTake->text() == QStringLiteral("TAKE") &&
+          programTake->toolTip().contains(QStringLiteral(": 2 (")),
           "In Preview the Program scene is prepared, with the output, for one TAKE");
         controller->take();
         settle();
@@ -2687,10 +2748,31 @@ int main(int argc, char **argv)
         waitMs(100);
         check(controller->transitionName() == QStringLiteral("Lab swipe renamed") && obsChannel(tk).transition == copyBefore,
           "Renaming the transition in OBS keeps it chosen, and the outputs keep their copies");
-        check(dock->findChild<QComboBox *>(QStringLiteral("transitions"))->currentText() == QStringLiteral("Lab swipe renamed"),
-          "The panel shows the new name");
-        controller->setTransition(QStringLiteral("Dissolvenza"), 300);
+        auto *transitionList = dock->findChild<QComboBox *>(QStringLiteral("transitions"));
+        check(transitionList->currentText() == QStringLiteral("Lab swipe renamed"), "The panel shows the new name");
+        check(transitionList->itemData(0).toString().isEmpty() && transitionList->itemText(0) == QStringLiteral("Follow Program") &&
+          transitionList->findData(QStringLiteral("Lab swipe renamed")) > 0, "The list offers Follow Program first, then OBS's transitions");
+        // Follow Program: the transition chosen in OBS, followed when it changes there.
+        engine->setLabCurrentTransition(QStringLiteral("Lab swipe renamed"));
+        controller->setTransition(QString());
+        check(controller->effectiveTransition() == QStringLiteral("Lab swipe renamed") && obsChannel(tk).transition &&
+          std::string(obs_source_get_id(obsChannel(tk).transition)) == "swipe_transition" && transitionList->currentIndex() == 0,
+          "Follow Program uses the transition chosen in OBS");
+        engine->setLabCurrentTransition(QString());
+        controller->hostTransitionChanged();
+        check(obsChannel(tk).transition && std::string(obs_source_get_id(obsChannel(tk).transition)) == "fade_transition",
+          "When OBS's choice changes, the outputs follow it");
+        controller->setTransition(QStringLiteral("Lab swipe renamed"));
+        engine->setLabCurrentTransition(QStringLiteral("Lab swipe renamed"));
+        controller->hostTransitionChanged();
+        check(controller->transitionName() == QStringLiteral("Lab swipe renamed") && transitionList->currentIndex() > 0,
+          "A transition of EasyMatrix's own stays chosen whatever Program's is");
+        engine->setLabCurrentTransition(QString());
         engine->setUserTransitions({});
+        controller->hostTransitionChanged();
+        check(obsChannel(tk).transition && std::string(obs_source_get_id(obsChannel(tk).transition)) == "fade_transition" &&
+          transitionList->currentIndex() == 0, "A transition deleted in OBS falls back to Follow Program");
+        controller->setTransition(QStringLiteral("Dissolvenza"), 300);
         obs_source_release(swipe);
         waitMs(100);
         check(obsChannel(tk).transition && std::string(obs_source_get_id(obsChannel(tk).transition)) == "fade_transition",
@@ -2720,8 +2802,21 @@ int main(int argc, char **argv)
       controller->setTakeMode(false);
       check(!obsChannel(tk).transition && !tk->pending && std::atomic_load(&obsChannel(tk).bus->frame)->source == sources[0],
         "Turning PVW off drops what was prepared and the transitions");
+      // Diretta with the TAKE's transition, a fade here: the click goes on air at once, through it.
       controller->route(id, red);
-      check(std::atomic_load(&obsChannel(tk).bus->frame)->source == sources[2], "With PVW off a click goes on air at once again");
+      waitMs(100);
+      check(obsChannel(tk).transition && tk->taking && sideOf(obsChannel(tk).transition, OBS_TRANSITION_SOURCE_B) == sources[2],
+        "In Diretta a click goes on air at once with the TAKE's transition");
+      waitMs(500);
+      check(!tk->taking && !obsChannel(tk).transition && std::atomic_load(&obsChannel(tk).bus->frame)->source == sources[2],
+        "When the click's transition ends the output shows its route directly again");
+      controller->setTransition(QStringLiteral("Taglio"));
+      controller->route(id, blue);
+      check(!obsChannel(tk).transition && std::atomic_load(&obsChannel(tk).bus->frame)->source == sources[0],
+        "With a cut chosen, a click in Diretta shows the new route straight away");
+      controller->setTransition(QStringLiteral("Dissolvenza"));
+      controller->route(id, red);
+      waitMs(500);
       if (runs("multiview")) {
       // Multiview: one surface for all tiles, in a window or full screen.
       controller->setTakeMode(true);

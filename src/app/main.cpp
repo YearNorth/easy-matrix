@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 // EasyMatrix as a standalone application: the plugin's routing model and panel on the suite's
 // shared engine, without OBS. The options after the window ones exist for automated tests.
 #include "canvas-engine.hpp"

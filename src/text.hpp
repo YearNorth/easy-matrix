@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // The words the user reads, by key. They live in data/locale/<language>.ini, in the format of
 // OBS's own locale files, and are built into the program: nothing to install beside it.

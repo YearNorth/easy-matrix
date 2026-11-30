@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 YearNorth
+# Copyright (C) 2026 Giordano Fiacchini
 # Checks a cross-compiled easy-matrix.dll without Windows: the architecture (x64 or arm64), the
 # OBS module entry points, the version in its properties, and every function it imports from OBS
 # and Qt present in the DLLs of OBS 33.0.1 for that architecture (.deps/win or .deps/win-arm64).

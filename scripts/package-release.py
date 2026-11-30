@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 YearNorth
+# Copyright (C) 2026 Giordano Fiacchini
 """Stage, verify and archive the OBS plugin; never install into the user's OBS."""
 import argparse
 import hashlib

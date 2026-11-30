@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #pragma once
 // The VideoEngine of the OBS plugin: inputs are OBS scenes and sources, windows draw through
 // obs_display, transitions are OBS transitions. All of EasyMatrix's libobs calls outside the
@@ -53,6 +53,10 @@ public:
   void setTestPattern(VideoChannel &channel, TestPattern pattern, int number, const QString &info) override;
   void setWideScenes(const QVector<WideSceneSpec> &scenes) override;
   bool hasProgram() const override { return useFrontend_ || labProgram_; }
+  QString currentTransitionName() const override;
+  bool transitionCuts(const QString &name) const override;
+  // The laboratory's stand-in for the transition chosen in OBS.
+  void setLabCurrentTransition(const QString &name) { labTransition_ = name; }
   QString programScene() const override;
   bool studioMode() const override;
   QString studioPreviewScene() const override;
@@ -173,6 +177,7 @@ private:
   os_inhibit_t *sleepInhibit_ = nullptr;
   bool sleepActive_ = false;
   bool labProgram_ = false;
+  QString labTransition_;
   bool labStudio_ = false;
   QString labProgramScene_;
   QString labPreviewScene_;

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 YearNorth
+# Copyright (C) 2026 Giordano Fiacchini
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $location = (Get-Content "$root\build-release-win\windows-frontend-location.txt" -Raw).Trim().Replace('Portable OBS test directory: ', '')

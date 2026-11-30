@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 // How the app's windows draw (render-surface.hpp): a widget filling the window, redrawn at
 // every refresh of its screen, that paints the channel's input with QPainter as the output's
 // mapping says. The window logic is projector.cpp, shared with the OBS plugin.

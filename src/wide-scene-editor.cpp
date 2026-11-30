@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #include "wide-scene-editor.hpp"
 #include "canvas-editor.hpp"
 #include "text.hpp"
@@ -455,7 +455,10 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   setObjectName("wideSceneEditor");
   setWindowTitle(text("Wide.Title"));
   auto *layout = new QVBoxLayout(this);
+  layout->setSpacing(8);
+  // The scene: which one, its name, its canvas and size, and the scene buttons, on two short rows.
   auto *top = new QHBoxLayout;
+  top->setSpacing(6);
   list_ = new QComboBox;
   list_->setObjectName("wideList");
   list_->setMinimumContentsLength(10);
@@ -476,25 +479,36 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   top->addWidget(delete_);
   layout->addLayout(top);
   auto *canvasRow = new QHBoxLayout;
+  canvasRow->setSpacing(6);
   canvas_ = new QComboBox;
   canvas_->setObjectName("wideCanvas");
+  canvas_->setMinimumContentsLength(12);
   canvasRow->addWidget(new QLabel(text("Wide.Canvas")));
-  canvasRow->addWidget(canvas_, 1);
+  canvasRow->addWidget(canvas_);
   size_ = new QLabel;
   size_->setObjectName("wideSize");
+  canvasRow->addSpacing(8);
   canvasRow->addWidget(size_);
+  canvasRow->addStretch(1);
   layout->addLayout(canvasRow);
-  // Layers, front first as in OBS, and the scene itself.
+  // Three columns: the layers, the scene as large as it can be, the selected layer's settings.
   auto *body = new QHBoxLayout;
+  body->setSpacing(10);
   auto *side = new QVBoxLayout;
+  side->setSpacing(6);
   layers_ = new QListWidget;
   layers_->setObjectName("wideLayers");
   layers_->setToolTip(text("Wide.Layers.Tip"));
-  layers_->setMaximumWidth(220);
+  layers_->setFixedWidth(180);
+  // Long names end in "…", never a sideways scroll.
+  layers_->setTextElideMode(Qt::ElideRight);
+  layers_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   side->addWidget(layers_, 1);
-  auto *layerButtons = new QHBoxLayout;
   add_ = new QPushButton(text("Wide.AddLayer"));
   add_->setObjectName("wideAdd");
+  side->addWidget(add_);
+  auto *layerButtons = new QHBoxLayout;
+  layerButtons->setSpacing(6);
   remove_ = new QPushButton(QStringLiteral("−"));
   remove_->setObjectName("wideRemove");
   remove_->setToolTip(text("Wide.RemoveLayer"));
@@ -504,16 +518,32 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   down_ = new QPushButton(QStringLiteral("↓"));
   down_->setObjectName("wideDown");
   down_->setToolTip(text("Wide.Down"));
-  layerButtons->addWidget(add_, 1);
-  layerButtons->addWidget(remove_);
-  layerButtons->addWidget(up_);
-  layerButtons->addWidget(down_);
+  for (auto *button : {remove_, up_, down_})
+    layerButtons->addWidget(button, 1);
   side->addLayout(layerButtons);
   body->addLayout(side);
   view_ = new LayerView;
   body->addWidget(view_, 1);
-  layout->addLayout(body, 1);
-  auto *exact = new QGridLayout;
+  // The selected layer, in a narrow column: where it is, how it fills, what of the source.
+  auto *inspector = new QWidget;
+  inspector->setObjectName("wideInspector");
+  inspector->setFixedWidth(250);
+  auto *panel = new QVBoxLayout(inspector);
+  panel->setContentsMargins(0, 0, 0, 0);
+  panel->setSpacing(6);
+  const auto heading = [](const QString &title) {
+    auto *label = new QLabel(title);
+    QFont bold = label->font();
+    bold.setBold(true);
+    label->setFont(bold);
+    return label;
+  };
+  scale_ = new QLabel;
+  scale_->setObjectName("wideScale");
+  scale_->setWordWrap(true);
+  panel->addWidget(scale_);
+  panel->addSpacing(4);
+  panel->addWidget(heading(text("Wide.Placement")));
   const auto spin = [](int minimum, int maximum, const char *name) {
     auto *box = new QSpinBox;
     box->setRange(minimum, maximum);
@@ -525,6 +555,37 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   y_ = spin(-positionLimit, positionLimit, "wideY");
   width_ = spin(1, maxSurfacePixels, "wideWidth");
   height_ = spin(1, maxSurfacePixels, "wideHeight");
+  auto *place = new QGridLayout;
+  place->setHorizontalSpacing(6);
+  place->setVerticalSpacing(6);
+  place->addWidget(new QLabel(QStringLiteral("X")), 0, 0);
+  place->addWidget(x_, 0, 1);
+  place->addWidget(new QLabel(QStringLiteral("Y")), 0, 2);
+  place->addWidget(y_, 0, 3);
+  place->addWidget(new QLabel(text("Settings.Width")), 1, 0);
+  place->addWidget(width_, 1, 1);
+  place->addWidget(new QLabel(text("Settings.Height")), 1, 2);
+  place->addWidget(height_, 1, 3);
+  place->setColumnStretch(1, 1);
+  place->setColumnStretch(3, 1);
+  panel->addLayout(place);
+  keepAspect_ = new QPushButton(text("Wide.KeepAspect"));
+  keepAspect_->setObjectName("wideKeepAspect");
+  keepAspect_->setCheckable(true);
+  keepAspect_->setChecked(true);
+  keepAspect_->setToolTip(text("Wide.KeepAspect.Tip"));
+  nativeSize_ = new QPushButton(text("Wide.Native"));
+  nativeSize_->setObjectName("wideNative");
+  nativeSize_->setToolTip(text("Wide.Native.Tip"));
+  auto *sizeButtons = new QHBoxLayout;
+  sizeButtons->setSpacing(6);
+  sizeButtons->addWidget(keepAspect_, 1);
+  sizeButtons->addWidget(nativeSize_);
+  panel->addLayout(sizeButtons);
+  fitSource_ = new QPushButton(text("Wide.FitSource"));
+  fitSource_->setObjectName("wideFitSource");
+  fitSource_->setToolTip(text("Wide.FitSource.Tip"));
+  panel->addWidget(fitSource_);
   fit_ = new QComboBox;
   fit_->setObjectName("wideFit");
   fit_->addItem(text("Settings.Fit.Fit"), QStringLiteral("fit"));
@@ -533,25 +594,20 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   occupy_ = new QComboBox;
   occupy_->setObjectName("wideOccupy");
   occupy_->setToolTip(text("Wide.Occupy.Tip"));
-  exact->addWidget(new QLabel(QStringLiteral("X")), 0, 0);
-  exact->addWidget(x_, 0, 1);
-  exact->addWidget(new QLabel(QStringLiteral("Y")), 0, 2);
-  exact->addWidget(y_, 0, 3);
-  exact->addWidget(new QLabel(text("Settings.Fit")), 0, 4);
-  exact->addWidget(fit_, 0, 5);
-  exact->addWidget(new QLabel(text("Settings.Width")), 1, 0);
-  exact->addWidget(width_, 1, 1);
-  exact->addWidget(new QLabel(text("Settings.Height")), 1, 2);
-  exact->addWidget(height_, 1, 3);
-  exact->addWidget(new QLabel(text("Wide.Occupy")), 1, 4);
-  exact->addWidget(occupy_, 1, 5);
-  keepAspect_ = new QPushButton(text("Wide.KeepAspect"));
-  keepAspect_->setObjectName("wideKeepAspect");
-  keepAspect_->setCheckable(true);
-  keepAspect_->setChecked(true);
-  keepAspect_->setToolTip(text("Wide.KeepAspect.Tip"));
-  exact->addWidget(keepAspect_, 1, 6);
-  // Crop, in the source's own pixels: the same numbers as OBS's.
+  align_ = new QPushButton(text("Wide.Align"));
+  align_->setObjectName("wideAlign");
+  align_->setToolTip(text("Wide.Align.Tip"));
+  panel->addSpacing(4);
+  panel->addWidget(heading(text("Settings.Fit")));
+  panel->addWidget(fit_);
+  panel->addSpacing(4);
+  panel->addWidget(heading(text("Wide.Occupy")));
+  auto *placeButtons = new QHBoxLayout;
+  placeButtons->setSpacing(6);
+  placeButtons->addWidget(occupy_, 1);
+  placeButtons->addWidget(align_);
+  panel->addLayout(placeButtons);
+  // Crop, in the source's own pixels: the same numbers as OBS's. Left and right, top and bottom.
   const auto cropBox = [&](const char *name, const QString &tip) {
     auto *box = spin(0, maxSurfacePixels, name);
     box->setToolTip(tip);
@@ -561,46 +617,41 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   cropTop_ = cropBox("wideCropTop", text("Wide.Crop.Top"));
   cropRight_ = cropBox("wideCropRight", text("Wide.Crop.Right"));
   cropBottom_ = cropBox("wideCropBottom", text("Wide.Crop.Bottom"));
-  auto *cropRow = new QHBoxLayout;
-  auto *cropLabel = new QLabel(text("Wide.Crop"));
-  cropLabel->setToolTip(text("Wide.Crop.Tip"));
-  cropRow->addWidget(cropLabel);
-  for (auto [label, box] : {std::pair{text("Wide.Crop.L"), cropLeft_}, std::pair{text("Wide.Crop.T"), cropTop_},
-                            std::pair{text("Wide.Crop.R"), cropRight_}, std::pair{text("Wide.Crop.B"), cropBottom_}}) {
-    cropRow->addWidget(new QLabel(label));
-    cropRow->addWidget(box, 1);
-  }
-  exact->addLayout(cropRow, 2, 0, 1, 7);
-  // The source's size and scale, and the buttons that make the result exact.
-  auto *sizeRow = new QHBoxLayout;
-  scale_ = new QLabel;
-  scale_->setObjectName("wideScale");
-  sizeRow->addWidget(scale_, 1);
-  nativeSize_ = new QPushButton(text("Wide.Native"));
-  nativeSize_->setObjectName("wideNative");
-  nativeSize_->setToolTip(text("Wide.Native.Tip"));
-  fitSource_ = new QPushButton(text("Wide.FitSource"));
-  fitSource_->setObjectName("wideFitSource");
-  fitSource_->setToolTip(text("Wide.FitSource.Tip"));
-  align_ = new QPushButton(text("Wide.Align"));
-  align_->setObjectName("wideAlign");
-  align_->setToolTip(text("Wide.Align.Tip"));
-  sizeRow->addWidget(nativeSize_);
-  sizeRow->addWidget(fitSource_);
-  sizeRow->addWidget(align_);
-  exact->addLayout(sizeRow, 3, 0, 1, 7);
-  layout->addLayout(exact);
+  panel->addSpacing(4);
+  auto *cropTitle = heading(text("Wide.Crop"));
+  cropTitle->setToolTip(text("Wide.Crop.Tip"));
+  panel->addWidget(cropTitle);
+  auto *crop = new QGridLayout;
+  crop->setHorizontalSpacing(6);
+  crop->setVerticalSpacing(6);
+  crop->addWidget(new QLabel(text("Wide.Crop.L")), 0, 0);
+  crop->addWidget(cropLeft_, 0, 1);
+  crop->addWidget(new QLabel(text("Wide.Crop.R")), 0, 2);
+  crop->addWidget(cropRight_, 0, 3);
+  crop->addWidget(new QLabel(text("Wide.Crop.T")), 1, 0);
+  crop->addWidget(cropTop_, 1, 1);
+  crop->addWidget(new QLabel(text("Wide.Crop.B")), 1, 2);
+  crop->addWidget(cropBottom_, 1, 3);
+  crop->setColumnStretch(1, 1);
+  crop->setColumnStretch(3, 1);
+  panel->addLayout(crop);
+  panel->addStretch(1);
+  body->addWidget(inspector);
+  layout->addLayout(body, 1);
+  // The on-air note beside the buttons, not on a line of its own.
+  auto *bottom = new QHBoxLayout;
   onAir_ = new QLabel(text("Wide.OnAir"));
   onAir_->setObjectName("wideOnAir");
   onAir_->setStyleSheet(QStringLiteral("color: #e8930f;"));
   onAir_->setWordWrap(true);
-  layout->addWidget(onAir_);
+  bottom->addWidget(onAir_, 1);
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
   buttons->button(QDialogButtonBox::Ok)->setText(text("Common.Ok"));
   buttons->button(QDialogButtonBox::Cancel)->setText(text("Common.Cancel"));
   connect(buttons, &QDialogButtonBox::accepted, this, &WideSceneEditor::accept);
   connect(buttons, &QDialogButtonBox::rejected, this, &WideSceneEditor::reject);
-  layout->addWidget(buttons);
+  bottom->addWidget(buttons);
+  layout->addLayout(bottom);
 
   connect(list_, &QComboBox::currentIndexChanged, this, [this](int index) {
     if (updating_)
@@ -728,7 +779,7 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   index_ = working_.isEmpty() ? -1 : 0;
   layer_ = current() && !current()->layers.isEmpty() ? int(current()->layers.size()) - 1 : -1;
   refresh();
-  resize(720, 560);
+  resize(940, 560);
 }
 WideScene *WideSceneEditor::current()
 {

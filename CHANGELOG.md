@@ -1,8 +1,14 @@
 # Changelog
 
-## Non pubblicato
+## 2.1.1 — 30 novembre 2026
 
-- **Informazioni** uguale in tutti i plugin YearNorth: marchio Y→N↑ e «by YearNorth», «Sviluppato da Giordano Fiacchini», licenza e versione provata di OBS, link ai sorgenti, pulsanti Offrimi un caffè, Pagina del plugin e Chiudi. Copyright di YearNorth anche negli header dei sorgenti, nei metadati del pacchetto e come autore del modulo per OBS.
+- **Transizione anche in Diretta.** In Diretta ogni clic va in onda con la transizione scelta nella tendina; con un Taglio va in onda subito. La barra di avanzamento segue anche queste transizioni.
+- **Tendina della transizione** come in QuickOverlay e TimeManager: **Follow Program** segue la transizione scelta in OBS, anche quando cambia, oppure una transizione di OBS solo per EasyMatrix. La durata è sempre quella di OBS: il campo Durata non c'è più. Una transizione eliminata in OBS torna a Follow Program.
+- **Riga del TAKE** in fondo al pannello, sempre visibile (spenta in Diretta): tendina, TAKE e Scarta con icona, barra di avanzamento disegnata dal plugin. Il numero di uscite pronte è nel suggerimento del TAKE.
+- Pulsanti a icona per Matrice/Preset e per Diretta/Preview; Preview resta arancione quando è attiva. TAKE e tendina prendono altezza e margini dal tema di OBS; nelle righe delle uscite i margini dei temi (come Yami) non tagliano più avvio e impostazioni. In modalità Preset la sezione Uscite si apre e si chiude come in Matrice.
+- Editor delle scene custom più compatto: livelli a sinistra, la scena al centro con tutto lo spazio, a destra le impostazioni del livello raggruppate (posizione e dimensione, adattamento, occupa e allinea, ritaglio in una griglia 2×2). La riga del canvas e l'avviso «in onda» non occupano più una riga intera.
+- Editor dei canvas con lo stesso schema: uscite a sinistra, il canvas al centro, a destra posizione e dimensione, area attiva, disposizione e adattamento; l'identificazione accanto ai pulsanti. Nelle liste dei due editor i nomi lunghi finiscono con «…» invece di aprire una barra di scorrimento.
+- Elenco Uscite: uno schermo di regia non lascia più una riga vuota; l'elenco si accorcia.
 
 ## 2.1.0 — 27 novembre 2026
 

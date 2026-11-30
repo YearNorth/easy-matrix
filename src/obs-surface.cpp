@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 YearNorth
+// Copyright (C) 2026 Giordano Fiacchini
 #include "render-surface.hpp"
 #include "obs-render.hpp"
 #include <QPlatformSurfaceEvent>
