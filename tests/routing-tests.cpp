@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 // RoutingModel on its own: no video engine, no OBS. The same rules the plugin runs on.
 #include "routing-model.hpp"
 #include <QCoreApplication>

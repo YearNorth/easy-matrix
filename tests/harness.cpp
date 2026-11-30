@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 // Standalone real-libobs laboratory; no OBS profile or scene collection is modified.
 #include "matrix-controller.hpp"
 #include "obs-video-engine.hpp"
@@ -810,8 +810,8 @@ int main(int argc, char **argv)
     const auto binary = app.arguments()[pluginArgument + 1].toUtf8();
     check(obs_open_module(&module, binary.constData(), "") == MODULE_SUCCESS,
           "Packaged plugin loads and passes the libobs module ABI/export checks");
-    check(module && QString::fromUtf8(obs_get_module_author(module)) == QStringLiteral("Giordano Fiacchini"),
-          "The packaged plugin tells OBS who its author is");
+    check(module && QString::fromUtf8(obs_get_module_author(module)) == QStringLiteral("YearNorth"),
+          "The packaged plugin tells OBS its author is YearNorth");
     // No obs_init_module: the harness is not the full OBS frontend.
   }
   if (selfTest && !controller->outputs().empty()) {
@@ -984,7 +984,8 @@ int main(int argc, char **argv)
           texts.append(label->text());
         const QString all = texts.join(QChar('\n'));
         auto *donate = about->findChild<QPushButton *>(QStringLiteral("donate"));
-        check(all.contains(QStringLiteral("Sviluppato da Giordano Fiacchini")) && all.contains(QStringLiteral("© 2026 YearNorth · Giordano Fiacchini")) &&
+        check(all.contains(QStringLiteral("Sviluppato da Giordano Fiacchini")) && all.contains(QStringLiteral("© 2026 YearNorth · Licenza")) &&
+          all.count(QStringLiteral("Giordano Fiacchini")) == 1 &&
           all.contains(QStringLiteral("YearNorth")) && all.contains(QStringLiteral("https://yearnorth.com")) &&
           all.contains(QStringLiteral("GPL-2.0-or-later")) && all.contains(QStringLiteral(EASY_MATRIX_VERSION)) &&
           all.contains(QStringLiteral("è gratuito e open source")) && all.contains(QStringLiteral("ridistribuirlo")) &&
@@ -994,6 +995,10 @@ int main(int argc, char **argv)
         check(donate && donate->text() == QStringLiteral("Offrimi un caffè") &&
           donate->property("url").toString() == QStringLiteral("https://buymeacoffee.com/yearnorth") &&
           !about->findChild<QCheckBox *>(), "The i button is information only, with Buy Me a Coffee for donations");
+        auto *page = about->findChild<QPushButton *>(QStringLiteral("productPage"));
+        check(page && page->property("url").toString() == QStringLiteral("https://yearnorth.com/it/easymatrix#get-plugin") &&
+          about->windowTitle() == QStringLiteral("Informazioni su EasyMatrix"),
+          "Informazioni links to the plugin's page on the site, as in every YearNorth plugin");
         // EASY_MATRIX_ABOUT_PNG=<file>: a picture of the dialog, for checking its look.
         if (const auto png = qEnvironmentVariable("EASY_MATRIX_ABOUT_PNG"); !png.isEmpty()) {
           about->show();

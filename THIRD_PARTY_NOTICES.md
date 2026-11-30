@@ -1,6 +1,6 @@
 # Third-party notices
 
-EasyMatrix: Copyright (C) 2026 Giordano Fiacchini, GPL-2.0-or-later. See LICENSE.
+EasyMatrix: Copyright (C) 2026 YearNorth, GPL-2.0-or-later. See LICENSE.
 
 The plugin dynamically uses libobs and the OBS frontend API (OBS Project, GPL-2.0-or-later) and Qt 6.11 (Qt Project / The Qt Company, available under LGPL/GPL/commercial licenses). These libraries are supplied by the user's OBS installation and are not copied into the EasyMatrix download. Build SDK versions, official download URLs and integrity hashes are pinned in scripts/bootstrap-*. Source archives include the plugin source and build scripts; the experimental standalone app is not part of the binary release.
 

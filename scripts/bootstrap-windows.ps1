@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Giordano Fiacchini
+# Copyright (C) 2026 YearNorth
 # Run in the x64 Native Tools Command Prompt / Developer PowerShell for VS 2022.
 # Requires OBS Studio 33.0.1 x64. All generated development files stay in .deps.
 param([string]$OBSInstallPath = 'C:\Program Files\obs-studio')

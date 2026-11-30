@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // The standalone app's window: the matrix panel of the plugin in the middle, the show's inputs
 // beside it, and the show file (open, save, import from an OBS scene collection).

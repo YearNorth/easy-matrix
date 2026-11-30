@@ -7,6 +7,6 @@
 <key>CFBundlePackageType</key><string>BNDL</string>
 <key>CFBundleShortVersionString</key><string>@PROJECT_VERSION@</string>
 <key>CFBundleVersion</key><string>@PROJECT_VERSION@</string>
-<key>NSHumanReadableCopyright</key><string>© 2026 YearNorth · Giordano Fiacchini · GPL-2.0-or-later</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 YearNorth · GPL-2.0-or-later</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 </dict></plist>

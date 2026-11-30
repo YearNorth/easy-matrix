@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Giordano Fiacchini
+# Copyright (C) 2026 YearNorth
 # Launch tests in the logged-in desktop, not Parallels' disconnected service desktop.
 param([switch]$Frontend, [string]$PackageZip = '')
 $ErrorActionPreference = 'Stop'

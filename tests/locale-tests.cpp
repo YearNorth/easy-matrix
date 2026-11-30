@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 // The locale files against each other and against the sources: every language has every key,
 // with the same %1, %2…, and every key the sources ask for exists.
 #include "text.hpp"

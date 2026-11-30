@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // Runs the matrix: the routing rules of RoutingModel, applied to screens, windows and a
 // VideoEngine. No engine type appears here: the OBS plugin passes an ObsVideoEngine.

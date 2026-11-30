@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #include "main-window.hpp"
 #include "matrix-dock.hpp"
 #include <inputs/Capture.h>

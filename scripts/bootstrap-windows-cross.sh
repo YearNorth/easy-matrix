@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Giordano Fiacchini
+# Copyright (C) 2026 YearNorth
 # Prepares the dependencies to cross-compile the Windows plugin on macOS:
 #   scripts/bootstrap-windows-cross.sh         x64   -> .deps/win        (cmake/windows-clang-cl.cmake)
 #   scripts/bootstrap-windows-cross.sh arm64   ARM64 -> .deps/win-arm64  (cmake/windows-arm64-clang-cl.cmake)

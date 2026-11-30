@@ -9,6 +9,7 @@
 - Editor delle scene custom più compatto: livelli a sinistra, la scena al centro con tutto lo spazio, a destra le impostazioni del livello raggruppate (posizione e dimensione, adattamento, occupa e allinea, ritaglio in una griglia 2×2). La riga del canvas e l'avviso «in onda» non occupano più una riga intera.
 - Editor dei canvas con lo stesso schema: uscite a sinistra, il canvas al centro, a destra posizione e dimensione, area attiva, disposizione e adattamento; l'identificazione accanto ai pulsanti. Nelle liste dei due editor i nomi lunghi finiscono con «…» invece di aprire una barra di scorrimento.
 - Elenco Uscite: uno schermo di regia non lascia più una riga vuota; l'elenco si accorcia.
+- **Informazioni** uguale in tutti i plugin YearNorth: marchio Y→N↑ e «by YearNorth», «Sviluppato da Giordano Fiacchini», licenza e versione provata di OBS, link ai sorgenti, pulsanti Offrimi un caffè, Pagina del plugin e Chiudi. Copyright di YearNorth anche negli header dei sorgenti, nei metadati del pacchetto e come autore del modulo per OBS.
 
 ## 2.1.0 — 27 novembre 2026
 

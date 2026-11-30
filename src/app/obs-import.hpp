@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // Builds a show from an OBS scene collection (basic/scenes/<name>.json) that used the Easy
 // Matrix plugin: its matrix (modules["easy-matrix"]), its inputs with the same UUIDs, so that

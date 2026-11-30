@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 // The window side of every output, whatever engine draws into it: placement on a screen,
 // fullscreen checks, and a close that only retires the window. Shared by the OBS plugin and the
 // standalone app; drawing is the engine's (see render-surface.hpp).
