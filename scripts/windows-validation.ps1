@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Giordano Fiacchini
+# Copyright (C) 2026 YearNorth
 param([switch]$Inventory, [switch]$Harness, [string]$OBSRoot = "$env:ProgramFiles\obs-studio", [string]$Build = 'build-release-win', [string]$PackageZip = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Giordano Fiacchini
+# Copyright (C) 2026 YearNorth
 # Only disposable OBS copies created by windows-frontend-smoke.ps1 are eligible.
 $ErrorActionPreference = 'Stop'
 Get-CimInstance Win32_Process -Filter "name='obs64.exe'" | ForEach-Object {

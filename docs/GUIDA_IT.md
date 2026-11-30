@@ -1,6 +1,6 @@
 # EasyMatrix 2.1 — guida utente
 
-Plugin video per OBS Studio. EasyMatrix by YearNorth, di Giordano Fiacchini. Versione 2.1.0, GPL-2.0-or-later.
+Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.1.0, GPL-2.0-or-later.
 
 EasyMatrix è **gratuito e open source**: lo scarichi dalle [release su GitHub](https://github.com/YearNorth/easy-matrix/releases/latest), lo usi, lo modifichi e lo ridistribuisci secondo la GPL. Funziona anche offline, senza account e senza attivazione; questo non rende offline le sorgenti OBS che richiedono la rete. Se ti è utile puoi sostenerne lo sviluppo con un pagamento facoltativo dalla [pagina di EasyMatrix](https://yearnorth.com/it/easymatrix) o con [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 

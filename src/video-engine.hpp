@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // What MatrixController needs from a video engine, with no engine type in sight. The OBS
 // plugin implements it with libobs (ObsVideoEngine); the standalone app implements it on the

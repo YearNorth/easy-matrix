@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Giordano Fiacchini
+# Copyright (C) 2026 YearNorth
 """Download pinned official OBS headers and matching Qt SDK into .deps; never install globally."""
 import hashlib
 import pathlib

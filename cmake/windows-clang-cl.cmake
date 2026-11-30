@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Giordano Fiacchini
+# Copyright (C) 2026 YearNorth
 # Cross-compiles the Windows x64 plugin on macOS with clang-cl and lld-link, against the MSVC
 # runtime and Windows SDK unpacked by xwin. scripts/bootstrap-windows-cross.sh prepares .deps/win.
 #   cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/windows-clang-cl.cmake

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // The VideoEngine of the OBS plugin: inputs are OBS scenes and sources, windows draw through
 // obs_display, transitions are OBS transitions. All of EasyMatrix's libobs calls outside the

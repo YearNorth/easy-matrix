@@ -1,6 +1,6 @@
 # EasyMatrix 2.1 — user guide
 
-Independent video routing for OBS Studio. EasyMatrix by YearNorth, by Giordano Fiacchini. Version 2.1.0, GPL-2.0-or-later.
+Independent video routing for OBS Studio. EasyMatrix by YearNorth. Version 2.1.0, GPL-2.0-or-later.
 
 EasyMatrix is **free and open source**: download it from the [GitHub releases](https://github.com/YearNorth/easy-matrix/releases/latest), use, modify and redistribute it under the GPL. It works offline, with no account and no activation; OBS sources that need the network still do. If you find it useful, you can support its development with an optional payment on the [EasyMatrix page](https://yearnorth.com/en/easymatrix) or with [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 

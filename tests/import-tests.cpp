@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 // The standalone app's show file and the import of an OBS scene collection: no engine, no OBS.
 // tests/data/obs mirrors the OBS settings folder. Additional collections are opt-in through
 // EASY_MATRIX_TEST_COLLECTION and are never written.

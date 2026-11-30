@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #include <winver.h>
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
@@ -17,7 +17,7 @@ BEGIN
    VALUE "FileDescription", "EasyMatrix OBS plugin by YearNorth\0"
    VALUE "FileVersion", "@PROJECT_VERSION@\0"
    VALUE "InternalName", "easy-matrix\0"
-   VALUE "LegalCopyright", "Copyright (C) 2026 YearNorth, Giordano Fiacchini. GPL-2.0-or-later\0"
+   VALUE "LegalCopyright", "Copyright (C) 2026 YearNorth. GPL-2.0-or-later\0"
    VALUE "OriginalFilename", "easy-matrix.dll\0"
    VALUE "ProductName", "EasyMatrix\0"
    VALUE "ProductVersion", "@PROJECT_VERSION@\0"

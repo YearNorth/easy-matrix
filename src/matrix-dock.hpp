@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 #include "matrix-controller.hpp"
 #include <QWidget>
@@ -96,5 +96,6 @@ private:
   QVector<QString> rows_;
   QVector<QString> columns_;
   QString versionText_; // "v0.9.2 · OBS 33.0.1", in the tooltip of Uscite.
+  QString runningObs_;  // The OBS in use, for Informazioni; empty outside OBS.
 };
 } // namespace matrix

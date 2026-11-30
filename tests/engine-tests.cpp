@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 // The standalone app's engine (CanvasVideoEngine) with the shared panel controller, without
 // windows: what outputs draw, mappings, inputs that run only while shown, Preview/TAKE as a
 // cut, and NDI out and back in when the NDI runtime is installed.

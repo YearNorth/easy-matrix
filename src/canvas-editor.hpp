@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // The canvas editor: where the screens are. Which outputs make a canvas, where each sits in it
 // and which part of each output's pixels shows it (its active area); an output on its own is

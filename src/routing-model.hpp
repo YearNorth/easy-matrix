@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // What the matrix is set to, with no video engine behind it: outputs and their routes, what is
 // prepared for the next TAKE, presets and the settings saved with them. Plain data and rules,

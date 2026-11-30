@@ -1,6 +1,6 @@
 # EasyMatrix 2.1.0 — OBS Studio plugin
 
-**EasyMatrix by YearNorth** · Giordano Fiacchini · GPL-2.0-or-later.
+**EasyMatrix by YearNorth** · GPL-2.0-or-later.
 
 Gratuito e open source (GPL-2.0-or-later), senza account né attivazione; sostegno facoltativo su yearnorth.com o Buy Me a Coffee. Sorgenti: github.com/YearNorth/easy-matrix. / Free and open source (GPL-2.0-or-later), with no account or activation; optional support at yearnorth.com or Buy Me a Coffee. Source: github.com/YearNorth/easy-matrix.
 

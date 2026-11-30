@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 // Forced into every file of the clang-cl cross build (cmake/windows-clang-cl.cmake).
 // MSVC 2019 and later have the _udiv128 intrinsic, which libobs' util_uint64.h uses; clang-cl
 // does not. Same semantics: divides the 128-bit value high:low by divisor, with one divq.

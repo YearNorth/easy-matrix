@@ -94,4 +94,4 @@ Per firmare con Developer ID passa `--mac-sign-identity` allo script di packagin
 
 ## Autore e licenza
 
-Copyright © 2026 YearNorth · Giordano Fiacchini. [Licenza GPL-2.0-or-later](LICENSE), [dipendenze](THIRD_PARTY_NOTICES.md). Il plugin non ha telemetria né aggiornamenti automatici e nessun pagamento passa da esso. Le sorgenti di OBS instradate possono comunque usare la rete e servizi propri.
+Copyright © 2026 YearNorth. [Licenza GPL-2.0-or-later](LICENSE), [dipendenze](THIRD_PARTY_NOTICES.md). Il plugin non ha telemetria né aggiornamenti automatici e nessun pagamento passa da esso. Le sorgenti di OBS instradate possono comunque usare la rete e servizi propri.

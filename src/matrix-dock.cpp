@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #include "matrix-dock.hpp"
 #include "about.hpp"
 #include "canvas-editor.hpp"
@@ -141,11 +141,6 @@ QPushButton[iconOnly="true"] { padding: 0; min-width: 24px; max-width: 24px; min
 #tally[tally="warn"] { background: #e8930f; border-color: #e8930f; }
 #tally[tally="error"] { background: #e0393a; border-color: #e0393a; }
 #tally[tally="off"] { border-style: dotted; }
-#aboutTitle { font-size: 15px; font-weight: 700; }
-#aboutAuthor { font-weight: 600; }
-#aboutBrand { font-weight: 600; }
-#donate { background: #4c7fe0; border-color: #4c7fe0; color: white; font-weight: 600; padding: 4px 12px; }
-#donate:hover { background: #5d8dea; }
 #versionLabel { color: #a0a3b4; font-size: 11px; font-family: Menlo, monospace; }
 #notice { color: #a0a3b4; font-size: 11px; }
 )";
@@ -984,6 +979,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   versionLabel->setVisible(!running.startsWith(QStringLiteral(EASY_MATRIX_TESTED_OBS)));
   root->addWidget(versionLabel);
   versionText_ = version;
+  runningObs_ = obsHost ? running : QString();
 
   connect(controller_, &MatrixController::topologyChanged, this, [this] {
     rebuildMatrix();
@@ -1127,76 +1123,9 @@ void MatrixDock::updateTake()
 }
 QDialog *MatrixDock::createAboutDialog()
 {
-  auto *dialog = new QDialog(this);
-  dialog->setObjectName("aboutDialog");
-  dialog->setWindowTitle(text("About.Title"));
-  auto *layout = new QVBoxLayout(dialog);
-  layout->setContentsMargins(16, 14, 16, 12);
-  layout->setSpacing(6);
-  auto *title = new QLabel(QStringLiteral("EasyMatrix " EASY_MATRIX_VERSION));
-  title->setObjectName("aboutTitle");
-  layout->addWidget(title);
-  // EasyMatrix by YearNorth: the mark drawn small, in the text colour, then the name and the site.
-  auto *brandRow = new QHBoxLayout;
-  brandRow->setSpacing(8);
-  auto *mark = new QLabel;
-  mark->setObjectName("aboutMark");
-  constexpr int markHeight = 12;
-  const int markWidth = qRound(markHeight * about::markAspect);
-  const QByteArray markSvg = QByteArray(about::markSvg).replace("COLOR", look::text.name().toLatin1())
-    .replace("WIDTH", QByteArray::number(markWidth * 2)).replace("HEIGHT", QByteArray::number(markHeight * 2));
-  QPixmap markPixmap;
-  if (markPixmap.loadFromData(markSvg, "SVG")) { // Without Qt's SVG plugin only the words remain.
-    markPixmap.setDevicePixelRatio(2.0);
-    mark->setPixmap(markPixmap);
-    mark->setAccessibleName(QStringLiteral("Y→N↑"));
-    brandRow->addWidget(mark);
-  } else {
-    delete mark;
-  }
-  auto *brand = new QLabel(QStringLiteral("by <a href=\"%1\" style=\"color:#e9eaf0\">%2</a>")
-    .arg(QString::fromUtf8(about::website), QString::fromUtf8(about::brand)));
-  brand->setObjectName("aboutBrand");
-  brand->setTextFormat(Qt::RichText);
-  brand->setOpenExternalLinks(true);
-  brand->setToolTip(QString::fromUtf8(about::website));
-  brandRow->addWidget(brand);
-  brandRow->addStretch();
-  layout->addLayout(brandRow);
-  auto *author = new QLabel(text("About.Author").arg(QString::fromUtf8(about::author)));
-  author->setObjectName("aboutAuthor");
-  layout->addWidget(author);
-  auto *what = new QLabel(text("About.What"));
-  what->setWordWrap(true);
-  layout->addWidget(what);
-  auto *legal = new QLabel(text("About.Legal").arg(QString::fromUtf8(about::copyright),
-    QString::fromUtf8(about::license), versionText_));
-  legal->setObjectName("notice");
-  legal->setTextInteractionFlags(Qt::TextSelectableByMouse);
-  layout->addWidget(legal);
-  layout->addSpacing(6);
-  auto *distribution = new QLabel(text("About.Distribution"));
-  distribution->setWordWrap(true);
-  layout->addWidget(distribution);
-  auto *support = new QLabel(text("About.Support"));
-  support->setWordWrap(true);
-  layout->addWidget(support);
-  auto *buttons = new QHBoxLayout;
-  buttons->setSpacing(6);
-  auto *donate = new QPushButton(text("About.Donate"));
-  donate->setObjectName("donate");
-  donate->setProperty("url", QString::fromUtf8(about::donateUrl));
-  donate->setToolTip(text("About.Donate.Tip").arg(QString::fromUtf8(about::donateUrl)));
-  connect(donate, &QPushButton::clicked, dialog, [] { QDesktopServices::openUrl(QUrl(QString::fromUtf8(about::donateUrl))); });
-  auto *close = new QPushButton(text("Common.Close"));
-  close->setDefault(true);
-  connect(close, &QPushButton::clicked, dialog, &QDialog::accept);
-  buttons->addWidget(donate);
-  buttons->addStretch();
-  buttons->addWidget(close);
-  layout->addLayout(buttons);
-  dialog->setMinimumWidth(320);
-  return dialog;
+  return about::createDialog(this, {QStringLiteral("EasyMatrix"), QStringLiteral(EASY_MATRIX_VERSION),
+    QStringLiteral(EASY_MATRIX_TESTED_OBS), runningObs_, QStringLiteral("https://github.com/YearNorth/easy-matrix"),
+    styleSheet()});
 }
 void MatrixDock::showAbout()
 {

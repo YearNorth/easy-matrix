@@ -1,5 +1,9 @@
 # Changelog
 
+## Non pubblicato
+
+- **Informazioni** uguale in tutti i plugin YearNorth: marchio Y→N↑ e «by YearNorth», «Sviluppato da Giordano Fiacchini», licenza e versione provata di OBS, link ai sorgenti, pulsanti Offrimi un caffè, Pagina del plugin e Chiudi. Copyright di YearNorth anche negli header dei sorgenti, nei metadati del pacchetto e come autore del modulo per OBS.
+
 ## 2.1.0 — 27 novembre 2026
 
 - **Schermi di regia.** Dal pulsante Opzioni si spuntano gli schermi della regia (quello con OBS è indicato): spariscono da matrice, uscite, multiview automatico ed elenchi degli editor e non mostrano uscite; un'uscita accesa si ferma dopo una conferma. Restano disponibili per il multiview a schermo intero. Rotte e preset non cambiano. Scelta di questo computer, salvata con le mappature. Il pulsante Opzioni è ora sempre visibile.

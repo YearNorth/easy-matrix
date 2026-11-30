@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Giordano Fiacchini
+// Copyright (C) 2026 YearNorth
 #pragma once
 // The wide scene editor: layers of OBS scenes and sources placed on a canvas, with the canvas's
 // outputs as guides. Every change goes on air at once, as in the canvas editor; Cancel puts the
