@@ -46,7 +46,10 @@ MultiviewEditor::MultiviewEditor(MatrixController *controller, QWidget *parent)
   setWindowTitle(text("View.Title"));
   controller->setMultiviewEditing(true); // The next pictures are held, as for an open multiviewer.
   auto *root = new QVBoxLayout(this);
+  root->setContentsMargins(10, 10, 10, 10); // The suite's dialog: 10 px margins, 8 between blocks.
+  root->setSpacing(8);
   auto *top = new QHBoxLayout;
+  top->setSpacing(6);
   presets_ = new QComboBox;
   presets_->setObjectName("viewPresets");
   presets_->setMinimumContentsLength(14);
@@ -78,6 +81,7 @@ MultiviewEditor::MultiviewEditor(MatrixController *controller, QWidget *parent)
 
   // What can be shown, and the multiviewer itself.
   auto *body = new QHBoxLayout;
+  body->setSpacing(8);
   items_ = new QListWidget;
   items_->setObjectName("viewItems");
   items_->setToolTip(text("View.Items.Tip"));
@@ -153,12 +157,28 @@ MultiviewEditor::MultiviewEditor(MatrixController *controller, QWidget *parent)
   gridRow->addWidget(arrange_);
   gridRow->addWidget(clear_);
   root->addLayout(gridRow);
-  auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-  buttons->button(QDialogButtonBox::Ok)->setText(text("Common.Ok"));
-  buttons->button(QDialogButtonBox::Cancel)->setText(text("Common.Cancel"));
-  connect(buttons, &QDialogButtonBox::accepted, this, &MultiviewEditor::accept);
-  connect(buttons, &QDialogButtonBox::rejected, this, &MultiviewEditor::reject);
-  root->addWidget(buttons);
+  auto *buttons = new QHBoxLayout;
+  buttons->setSpacing(6);
+  buttons->addStretch(1);
+  // The suite's editor buttons, as QuickOverlay's and TimeManager's: changes are live, Undo
+  // changes puts back what there was, Close keeps them.
+  auto *revert = new QPushButton(text("Editor.Revert"));
+  revert->setObjectName("editorRevert");
+  revert->setToolTip(text("Editor.Revert.Tip"));
+  revert->setAutoDefault(false);
+  auto *close = new QPushButton(text("Editor.Close"));
+  close->setObjectName("editorClose");
+  close->setAutoDefault(false);
+  connect(revert, &QPushButton::clicked, this, &MultiviewEditor::revert);
+  connect(close, &QPushButton::clicked, this, &MultiviewEditor::accept);
+  // As wide as their words, at the right edge, whatever is beside them (the note on the left
+  // may be hidden).
+  for (auto *button : {revert, close})
+    button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  buttons->addStretch(0);
+  buttons->addWidget(revert);
+  buttons->addWidget(close);
+  root->addLayout(buttons);
 
   connect(presets_, &QComboBox::currentIndexChanged, this, [this](int index) {
     if (!updating_)
@@ -523,9 +543,13 @@ void MultiviewEditor::accept()
 }
 void MultiviewEditor::reject()
 {
+  accept(); // Esc and the close box keep the layouts, as Close.
+}
+void MultiviewEditor::revert()
+{
+  working_ = original_;
   if (controller_)
     controller_->setMultiviewSettings(original_, false);
-  finish();
-  QDialog::reject();
+  refresh();
 }
 } // namespace matrix

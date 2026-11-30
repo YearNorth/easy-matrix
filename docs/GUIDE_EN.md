@@ -47,7 +47,7 @@ Expand **Outputs** and press its output's play button. **+** adds a floating vid
 
 **Control-room screens.** In **Options**, under **Control-room screens**, tick the screens of the control room: OBS's (marked "OBS is here") and the multiview's. They leave the matrix, the outputs list, the automatic multiview and the lists of the canvas and layout editors, and never show an output: if one is running, EasyMatrix asks before stopping it. They stay available for a full-screen multiview. Routes and presets saved for that screen do not change: untick it and everything is back. The choice is not automatic, since OBS's window can move to another screen; it is this computer's choice, kept with the mappings. Hand-made multiview layouts stay as they are.
 
-Green means on air; orange indicates a pending TAKE or a warning; grey means stopped. A minimized window reads **Hidden**. The output row shows the current source and an arrow to the prepared source.
+Red means on air (with the warning sign when in error); orange indicates a pending TAKE or a warning; grey means stopped. A minimized window reads **Hidden**. The output row shows the current source and an arrow to the prepared source.
 
 ## Preview, TAKE and presets
 

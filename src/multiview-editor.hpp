@@ -26,6 +26,9 @@ public:
   MultiviewEditor(MatrixController *controller, QWidget *parent = nullptr);
   ~MultiviewEditor() override;
   MultiviewPreview *preview() const { return preview_; }
+  // The suite's editor: every change is on air at once. Close (and Esc, and the window's close
+  // box) keeps it; revert() puts back what there was when the editor opened, and stays open.
+  void revert();
   void accept() override;
   void reject() override;
 private:

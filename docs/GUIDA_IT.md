@@ -54,7 +54,7 @@ Apri **Uscite** e premi il tasto play dell'uscita. Il pulsante **+** aggiunge un
 
 **Schermi di regia.** Dal pulsante **Opzioni**, sezione **Schermi di regia**, spunta gli schermi della regia: quello con OBS (indicato con «qui c'è OBS») e quello del multiview. Spariscono dalla matrice, dall'elenco delle uscite, dal multiview automatico e dagli elenchi dell'editor dei canvas e delle disposizioni, e non mostrano mai un'uscita: se ce n'è una accesa, prima di nasconderlo EasyMatrix chiede se fermarla. Restano disponibili per il multiview a schermo intero. Rotte e preset salvati per quello schermo non cambiano: togliendo la spunta torna tutto com'era. La scelta non è automatica, perché la finestra di OBS può spostarsi su un altro schermo; è una scelta di questo computer, salvata con le mappature. Le disposizioni del multiview fatte a mano restano come sono.
 
-Verde indica un'uscita in onda, arancione qualcosa in attesa o un avviso, grigio un'uscita ferma. Una finestra minimizzata è indicata come **Nascosta**. L'elenco mostra la sorgente attuale e la freccia verso quella preparata.
+Rosso indica un'uscita in onda (con il segnale di avviso se è in errore), arancione qualcosa in attesa o un avviso, grigio un'uscita ferma. Una finestra minimizzata è indicata come **Nascosta**. L'elenco mostra la sorgente attuale e la freccia verso quella preparata.
 
 ## Preview, TAKE e preset
 

@@ -68,7 +68,6 @@ const QColor ring(0x6D, 0x70, 0x80);
 const QColor accent(0x4C, 0x7F, 0xE0);
 const QColor faint(0x6E, 0x71, 0x80);
 } // namespace look
-const QColor liveColor(0x2F, 0xAE, 0x3C);
 const QColor pendingColor(0xE8, 0x93, 0x0F);
 const QColor tallyColor(0xE0, 0x39, 0x3A);
 const char *panelStyle = R"(
@@ -79,6 +78,8 @@ QPushButton, QToolButton { background: #2d2f37; color: #e9eaf0; border: 1px soli
 QPushButton:hover, QToolButton:hover { background: #383b45; }
 QPushButton:disabled, QToolButton:disabled { color: #6e7180; background: #292a31; border-color: #363842; }
 QPushButton:checked, QToolButton:checked { background: #383b45; border-color: #4c7fe0; }
+QPushButton:focus, QToolButton:focus { border-color: #3f424e; } /* OBS's themes mark the focused button: in the suite every button looks the same. */
+QPushButton:checked:focus, QToolButton:checked:focus { border-color: #4c7fe0; }
 QComboBox, QLineEdit, QSpinBox { background: #2d2f37; color: #e9eaf0; border: 1px solid #3f424e; border-radius: 4px; padding: 3px 6px; min-height: 18px; selection-background-color: #4c7fe0; }
 QComboBox:hover, QLineEdit:hover, QSpinBox:hover { border-color: #4b4f5d; }
 QComboBox:focus, QLineEdit:focus, QSpinBox:focus { border-color: #4c7fe0; }
@@ -94,9 +95,8 @@ QToolTip { background: #1a1b21; color: #e9eaf0; border: 1px solid #3f424e; }
 QTableWidget { background: #1c1d23; color: #e9eaf0; border: 1px solid #3f424e; border-radius: 4px; gridline-color: transparent; outline: 0; }
 QTableWidget::item { padding: 0 8px; }
 QTableWidget::item:selected { background: transparent; }
-QHeaderView { background: #1a1b21; border: 0; }
-QHeaderView::section { background: #1a1b21; color: #e9eaf0; border: 0; border-bottom: 1px solid #3f424e; padding: 4px 6px; font-weight: 600; font-size: 11px; }
-QHeaderView::section:first { color: #a0a3b4; font-weight: 500; }
+QHeaderView { background: #1c1d23; border: 0; }
+QHeaderView::section { background: #23242b; color: #a0a3b4; border: 0; border-right: 1px solid #2d2f37; border-bottom: 1px solid #3f424e; padding: 4px 6px; font-weight: 600; } /* The suite's table heading, as the Scaletta's. */
 #viewSwitch QToolButton { background: transparent; border-radius: 0; padding: 0; min-width: 30px; max-width: 30px; min-height: 24px; max-height: 24px; }
 #viewSwitch QToolButton:hover { background: #2d2f37; }
 #viewSwitch QToolButton:checked { background: #383b45; border-color: #3f424e; }
@@ -129,8 +129,8 @@ QPushButton[iconOnly="true"] { padding: 0; min-width: 24px; max-width: 24px; min
 #outputName { font-weight: 600; }
 #outputRow[tally="off"] #outputName { color: #6e7180; }
 #tally { border-radius: 1px; background: transparent; border: 1px solid #4a4d5a; margin: 1px 0; }
-#tally[tally="live"] { background: #2fae3c; border-color: #2fae3c; }
-#tally[tally="start"] { background: rgba(47,174,60,0.45); border-color: transparent; }
+#tally[tally="live"] { background: #e0393a; border-color: #e0393a; }
+#tally[tally="start"] { background: rgba(224,57,58,0.45); border-color: transparent; }
 #tally[tally="warn"] { background: #e8930f; border-color: #e8930f; }
 #tally[tally="error"] { background: #e0393a; border-color: #e0393a; }
 #tally[tally="off"] { border-style: dotted; }
@@ -172,7 +172,7 @@ public:
     const bool pending = index.data(Pending).toBool();
     // Prepared crosspoints look like selected ones, in orange: one visual language.
     const bool selected = index.data(Selected).toBool() || pending;
-    const QColor accent = pending ? pendingColor : index.data(Live).toBool() ? liveColor : look::accent;
+    const QColor accent = pending ? pendingColor : index.data(Live).toBool() ? tallyColor : look::accent;
     if (option.state & QStyle::State_MouseOver)
       p->fillRect(option.rect, QColor(255, 255, 255, 9));
     const QPointF center = QRectF(option.rect).center();
@@ -195,7 +195,8 @@ public:
     p->restore();
   }
 };
-// Presets are drawn the same way in list and grid: what is on air has a green border.
+// Presets are drawn the same way in list and grid: what is on air has a red border, as in the
+// whole suite.
 class PresetDelegate final : public QStyledItemDelegate {
 public:
   using QStyledItemDelegate::QStyledItemDelegate;
@@ -213,7 +214,7 @@ public:
     const QRectF tile = QRectF(option.rect).adjusted(2, 2, -2, -2);
     const QColor fill = option.state & QStyle::State_MouseOver ? look::surfaceHigh : look::surface;
     const bool thick = active || prepared;
-    p->setPen(QPen(active ? liveColor : prepared ? pendingColor
+    p->setPen(QPen(active ? tallyColor : prepared ? pendingColor
                    : option.state & QStyle::State_Selected ? look::accent : look::line, thick ? 2 : 1));
     p->setBrush(fill);
     p->drawRoundedRect(thick ? tile.adjusted(0.5, 0.5, -0.5, -0.5) : tile, 5, 5);
@@ -298,7 +299,9 @@ private:
 // when rendered: they take the colour of the text or of a state, never the OBS theme's.
 namespace icon {
 #define LINE(body) "<g fill=\"none\" stroke=\"COLOR\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" body "</g>"
-const char *play = R"(<path fill="COLOR" d="M5 3.5v9l7.5-4.5z"/>)";
+// The suite's play and eye, the same in every plugin: a rounded triangle, and the shape of OBS's
+// visible.svg (an almond with an open centre and the pupil).
+const char *play = R"(<path fill="COLOR" d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.3-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5z"/>)";
 const char *stop = R"(<rect fill="COLOR" x="4" y="4" width="8" height="8" rx="1"/>)";
 const char *gear = LINE(R"(<circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M3.6 12.4l1.2-1.2M11.2 4.8l1.2-1.2"/>)");
 const char *monitor = LINE(R"(<rect x="1.8" y="2.8" width="12.4" height="8.2" rx="1.2"/><path d="M6 13.8h4M8 11v2.8"/>)");
@@ -306,12 +309,12 @@ const char *monitorOff = LINE(R"(<rect x="1.8" y="2.8" width="12.4" height="8.2"
 const char *window = LINE(R"(<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.2"/><path d="M1.8 5.6h12.4"/>)");
 const char *warning = LINE(R"(<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.5v3"/><circle cx="8" cy="11.4" r=".4"/>)");
 const char *clock = LINE(R"(<circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.4 1.6"/>)");
-const char *cross = LINE(R"(<path d="M4 4l8 8M12 4l-8 8"/>)");
 const char *plus = LINE(R"(<path d="M8 3v10M3 8h10"/>)");
 const char *save = LINE(R"(<path d="M2.5 3.5a1 1 0 0 1 1-1h7.5l2.5 2.5v7.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/><path d="M5 2.5v3h5v-3M5 13.5v-4h6v4"/>)");
 const char *trash = LINE(R"(<path d="M2.5 4.2h11M6.2 4.2V2.6h3.6v1.6M3.8 4.2l.7 9.2h7l.7-9.2M6.6 6.8v4.2M9.4 6.8v4.2"/>)");
 const char *filter = LINE(R"(<path d="M2 3h12l-4.6 5.4v4.4l-2.8 1.2V8.4z"/>)");
-const char *eye = LINE(R"(<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>)");
+const char *eye =
+  R"(<path fill="COLOR" fill-rule="evenodd" d="M8 2a8 8 0 0 0-7.74 6.01A8 8 0 0 0 8 14a8 8 0 0 0 7.74-6.01A8 8 0 0 0 8 2zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/><circle fill="COLOR" cx="8" cy="8" r="2"/>)";
 const char *info = LINE(R"(<circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4.2"/><circle cx="8" cy="4.9" r=".45"/>)");
 const char *multiview = LINE(R"(<rect x="1.8" y="2.8" width="5.4" height="4.4" rx=".8"/><rect x="8.8" y="2.8" width="5.4" height="4.4" rx=".8"/><rect x="1.8" y="8.8" width="5.4" height="4.4" rx=".8"/><rect x="8.8" y="8.8" width="5.4" height="4.4" rx=".8"/>)");
 const char *layers = LINE(R"(<path d="M8 2.2l6 3.1-6 3.1-6-3.1z"/><path d="M2 8.2l6 3.1 6-3.1M2 11l6 3.1 6-3.1"/>)");
@@ -323,7 +326,6 @@ const char *direct = LINE(R"(<path d="M2 8h11M9.5 4.5L13 8l-3.5 3.5"/>)");
 const char *preview = LINE(R"(<path d="M1.5 8h4.5M8 3.5v9M10 8h4.5M12 6l2 2-2 2"/>)");
 // Undo: what is prepared goes back to what is on air.
 const char *undo = LINE(R"(<path d="M4.2 6.2h6.1a3.2 3.2 0 0 1 0 6.4H7"/><path d="M6.6 3.8L4.2 6.2l2.4 2.4"/>)");
-const char *transition = R"(<g fill="none" stroke="COLOR" stroke-width="1.5"><rect x="1.8" y="3.5" width="12.4" height="9" rx="1"/></g><rect fill="COLOR" fill-opacity=".55" x="1.8" y="3.5" width="6.2" height="9" rx="1"/>)";
 #undef LINE
 } // namespace icon
 // Rendered through Qt's SVG image plugin, which OBS ships. A null pixmap means it is missing.
@@ -418,12 +420,11 @@ OutputState outputState(const MatrixController *controller, const Output &o)
 }
 QColor tallyColorFor(const QString &tally)
 {
-  if (tally == QStringLiteral("live") || tally == QStringLiteral("start"))
-    return liveColor;
+  // On air is red, as in the multiview and in the whole suite; an error says so with its sign.
+  if (tally == QStringLiteral("live") || tally == QStringLiteral("start") || tally == QStringLiteral("error"))
+    return tallyColor;
   if (tally == QStringLiteral("warn"))
     return pendingColor;
-  if (tally == QStringLiteral("error"))
-    return tallyColor;
   return QColor(0x50, 0x53, 0x5F);
 }
 // "Source → next": the source in grey, the arrow and what TAKE puts on air in orange. Black is
@@ -529,7 +530,7 @@ void clearLayout(QLayout *layout)
     delete item;
   }
 }
-// The tally dot of a column heading, in the colour of the output's state: green on air.
+// The tally dot of a column heading, in the colour of the output's state: red on air.
 QIcon tallyIcon(const QColor &color)
 {
   QPixmap pixmap(20, 20);
@@ -604,7 +605,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   // The two views of the panel: a pair of icon buttons, one lit, like Diretta and Preview beside
   // them. The names are in the tooltips and for screen readers; refreshIcons sets the icons.
   auto *modeRow = new QHBoxLayout;
-  modeRow->setSpacing(4);
+  modeRow->setSpacing(6); // The suite's gap between controls: 6 px, 0 only inside a switch.
   auto *viewSwitch = new QWidget;
   viewSwitch->setObjectName("viewSwitch");
   auto *viewLayout = new QHBoxLayout(viewSwitch);
@@ -639,9 +640,9 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   auto *matrixPane = new QWidget;
   auto *matrixLayout = new QVBoxLayout(matrixPane);
   matrixLayout->setContentsMargins(0, 0, 0, 0);
-  matrixLayout->setSpacing(4);
+  matrixLayout->setSpacing(6);
   auto *presetRow = new QHBoxLayout;
-  presetRow->setSpacing(3);
+  presetRow->setSpacing(6);
   presets_ = new QComboBox;
   presets_->setMinimumContentsLength(4);
   presets_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -666,7 +667,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   connect(loadPreview_, &QPushButton::clicked, this, &MatrixDock::loadPresetInPreview);
   connect(remove_, &QPushButton::clicked, this, &MatrixDock::requestDeleteSelectedPreset);
   auto *filters = new QHBoxLayout;
-  filters->setSpacing(3);
+  filters->setSpacing(6);
   search_ = new QLineEdit;
   search_->setPlaceholderText(text("Search.Placeholder"));
   search_->setToolTip(text("Search.Tip"));
@@ -724,10 +725,10 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   auto *presetPane = new QWidget;
   auto *presetLayout = new QVBoxLayout(presetPane);
   presetLayout->setContentsMargins(0, 0, 0, 0);
-  presetLayout->setSpacing(4);
+  presetLayout->setSpacing(6);
   layouts_ = new QButtonGroup(this);
   auto *presetTools = new QHBoxLayout;
-  presetTools->setSpacing(0);
+  presetTools->setSpacing(6);
   const auto layoutButton = [this, presetTools](const QString &description, const QString &value) {
     auto *button = new QPushButton;
     button->setProperty("iconOnly", true);
@@ -752,9 +753,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   loadPreviewFromList_->setObjectName("loadPreviewFromList");
   loadPreviewFromList_->setAccessibleName(loadPreview_->accessibleName());
   presetTools->addWidget(loadPreviewFromList_);
-  presetTools->addSpacing(3);
   presetTools->addWidget(saveFromList);
-  presetTools->addSpacing(3);
   presetTools->addWidget(removeFromList_);
   presetLayout->addLayout(presetTools);
   presetList_ = new QListWidget;
@@ -895,7 +894,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
 
   // Outputs: a heading that opens the list, with the actions that concern all outputs.
   auto *outputsHeading = new QHBoxLayout;
-  outputsHeading->setSpacing(3);
+  outputsHeading->setSpacing(6);
   outputsToggle_ = new QToolButton;
   outputsToggle_->setObjectName("outputsToggle");
   outputsToggle_->setAutoRaise(true);
@@ -1432,6 +1431,8 @@ void MatrixDock::requestOutputSettings(const QString &id)
   QDialog dialog(this);
   dialog.setWindowTitle(text("Settings.Title").arg(controller_->outputTitle(id)));
   auto *layout = new QVBoxLayout(&dialog);
+  layout->setContentsMargins(10, 10, 10, 10); // The suite's dialog: 10 px margins, 8 between blocks.
+  layout->setSpacing(8);
   auto *labelEdit = new QLineEdit(original.label);
   labelEdit->setObjectName("outputLabel");
   labelEdit->setMaxLength(maxLabelLength);
@@ -1787,7 +1788,7 @@ void MatrixDock::updateRoutes()
   for (int c = 0; c < columns_.size(); ++c)
     if (auto *heading = table_->horizontalHeaderItem(c + 1))
       if (const auto *o = controller_->output(columns_[c]))
-        // Same colour as the row's strip: green on air, as the crosspoints.
+        // Same colour as the row's strip: red on air, as the crosspoints.
         if (const auto tally = outputState(controller_, *o).tally; heading->data(Qt::UserRole).toString() != tally) {
           heading->setData(Qt::UserRole, tally);
           heading->setIcon(tallyIcon(tallyColorFor(tally)));

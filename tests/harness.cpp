@@ -1410,13 +1410,14 @@ int main(int argc, char **argv)
         const QRect drawn = out->mapping.area;
         areaDrawn = !drawn.isEmpty() && drawn.x() > 0 && drawn.y() > 0 && drawn.right() < pixels.width() &&
           drawn.bottom() < pixels.height() && std::abs(drawn.center().x() - pixels.width() / 2) < pixels.width() / 10;
-        editor->reject();
+        editor->revert(); // Undo changes, then Close.
+        editor->accept();
       });
       {
         matrix::CanvasEditor editor(controller, dock, id);
         editor.exec();
       }
-      check(singleSeen && out->mapping.sameAs(led), "The canvas editor arranges an output on its own, live, and Cancel puts it back");
+      check(singleSeen && out->mapping.sameAs(led), "The canvas editor arranges an output on its own, live, and Undo changes puts it back");
       check(areaDrawn, "An output's active area is drawn with the mouse in the canvas editor");
       controller->setOutputMapping(id, matrix::OutputMapping());
       controller->saveMappings();
@@ -2042,11 +2043,12 @@ int main(int argc, char **argv)
                 const auto &arranged = controller->multiviewSettings().activePreset()->layout.cells;
                 edited = listed && arranged.size() == 2 && arranged[0].content == matrix::ViewContent::OutputPreview &&
                   arranged[0].area == QRect(0, 0, 2, 1) && arranged[1].area == QRect(2, 0, 2, 1);
-                editor->reject();
+                editor->revert(); // Undo changes, then Close.
+                editor->accept();
               });
               dock->showMultiviewEditor();
               check(edited, "The editor lists the layouts and what can be shown, previews live and edits the multiviewer at once");
-              check(controller->multiviewSettings() == views, "Cancel puts the layouts back");
+              check(controller->multiviewSettings() == views, "Undo changes puts the layouts back");
               // The indicators, from the MultiMonitor plugin: OBS's Program with its VU, the load
               // panel, the clock, a source gone (its signal says so), and a custom scene.
               {
@@ -2300,7 +2302,8 @@ int main(int argc, char **argv)
               // 64 canvas pixels at 640/1440 scale are 144 source pixels.
               editorDrag = editorDrag && layer().crop == QMargins(480, 0, 144, 0) && layer().rect.width() == beforeCrop.width() - 64 &&
                 layer().rect.height() == beforeCrop.height();
-              editor->reject();
+              editor->revert(); // Undo changes, then Close.
+              editor->accept();
             });
             dock->showWideSceneEditor();
             check(editorSeen, "The editor lists the layers, marks the missing one, warns it is on air and puts a layer on an output");
@@ -2311,7 +2314,7 @@ int main(int argc, char **argv)
             check(editorFit, "Fit to source takes the bands away without moving the picture");
             check(editorDrag, "The corner keeps the proportions, and Cmd/Ctrl on an edge crops at the picture's scale");
             check(controller->wideScenes().value(0).layers.value(2).rect == QRect(0, 0, 640, 360) &&
-              controller->wideScenes().value(0).layers.value(2).crop.isNull(), "Cancel puts the wide scene back");
+              controller->wideScenes().value(0).layers.value(2).crop.isNull(), "Undo changes puts the wide scene back");
             // Snapping onto edges and centres: a layer's centre onto a screen's centre.
             int line = 0;
             check(matrix::LayerView::snapShift({100, 150, 200}, {0, 320, 640}, 8, &line) == 0 &&
@@ -2350,12 +2353,13 @@ int main(int argc, char **argv)
             keep(editor->grab().toImage(), "canvas-editor.png");
             editor->findChild<QPushButton *>(QStringLiteral("canvasColumn"))->click();
             seen = ticked == 2 && controller->canvases().value(0).members.value(1).rect == QRect(0, 360, 640, 360);
-            editor->reject();
+            editor->revert(); // Undo changes, then Close.
+            editor->accept();
           });
           dock->showCanvasEditor();
           check(canvasButton->isChecked() && seen && identified, "The editor shows the canvas, identifies its outputs and arranges them live");
           check(controller->canvases().value(0).members.value(1).rect == QRect(640, 0, 640, 360) &&
-            leadOut->pattern == matrix::TestPattern::None, "Cancel puts the canvas and the patterns back");
+            leadOut->pattern == matrix::TestPattern::None, "Undo changes puts the canvas back, Close the patterns");
           QTimer::singleShot(300, [&] {
             if (auto *editor = qobject_cast<matrix::CanvasEditor *>(QApplication::activeModalWidget())) {
               editor->findChild<QPushButton *>(QStringLiteral("canvasColumn"))->click();
@@ -2363,7 +2367,7 @@ int main(int argc, char **argv)
             }
           });
           dock->showCanvasEditor();
-          check(controller->canvases().value(0).members.value(1).rect == QRect(0, 360, 640, 360), "OK keeps the new arrangement");
+          check(controller->canvases().value(0).members.value(1).rect == QRect(0, 360, 640, 360), "Close keeps the new arrangement");
           if (runs("wide")) {
             obs_source_t *resized = engine->wideScene(matrix::wideRoute(QStringLiteral("wide:1")));
             check(resized && obs_source_get_width(resized) == 640 && obs_source_get_height(resized) == 720,

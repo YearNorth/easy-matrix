@@ -455,6 +455,7 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   setObjectName("wideSceneEditor");
   setWindowTitle(text("Wide.Title"));
   auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(10, 10, 10, 10); // The suite's dialog: 10 px margins, 8 between blocks.
   layout->setSpacing(8);
   // The scene: which one, its name, its canvas and size, and the scene buttons, on two short rows.
   auto *top = new QHBoxLayout;
@@ -493,7 +494,7 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   layout->addLayout(canvasRow);
   // Three columns: the layers, the scene as large as it can be, the selected layer's settings.
   auto *body = new QHBoxLayout;
-  body->setSpacing(10);
+  body->setSpacing(8);
   auto *side = new QVBoxLayout;
   side->setSpacing(6);
   layers_ = new QListWidget;
@@ -640,17 +641,30 @@ WideSceneEditor::WideSceneEditor(MatrixController *controller, QWidget *parent)
   layout->addLayout(body, 1);
   // The on-air note beside the buttons, not on a line of its own.
   auto *bottom = new QHBoxLayout;
+  bottom->setSpacing(6);
   onAir_ = new QLabel(text("Wide.OnAir"));
   onAir_->setObjectName("wideOnAir");
   onAir_->setStyleSheet(QStringLiteral("color: #e8930f;"));
   onAir_->setWordWrap(true);
   bottom->addWidget(onAir_, 1);
-  auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-  buttons->button(QDialogButtonBox::Ok)->setText(text("Common.Ok"));
-  buttons->button(QDialogButtonBox::Cancel)->setText(text("Common.Cancel"));
-  connect(buttons, &QDialogButtonBox::accepted, this, &WideSceneEditor::accept);
-  connect(buttons, &QDialogButtonBox::rejected, this, &WideSceneEditor::reject);
-  bottom->addWidget(buttons);
+  // The suite's editor buttons, as QuickOverlay's and TimeManager's: changes are live, Undo
+  // changes puts back what there was, Close keeps them.
+  auto *revert = new QPushButton(text("Editor.Revert"));
+  revert->setObjectName("editorRevert");
+  revert->setToolTip(text("Editor.Revert.Tip"));
+  revert->setAutoDefault(false);
+  auto *close = new QPushButton(text("Editor.Close"));
+  close->setObjectName("editorClose");
+  close->setAutoDefault(false);
+  connect(revert, &QPushButton::clicked, this, &WideSceneEditor::revert);
+  connect(close, &QPushButton::clicked, this, &WideSceneEditor::accept);
+  // As wide as their words, at the right edge, whatever is beside them (the note on the left
+  // may be hidden).
+  for (auto *button : {revert, close})
+    button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  bottom->addStretch(0);
+  bottom->addWidget(revert);
+  bottom->addWidget(close);
   layout->addLayout(bottom);
 
   connect(list_, &QComboBox::currentIndexChanged, this, [this](int index) {
@@ -1069,7 +1083,12 @@ void WideSceneEditor::accept()
 }
 void WideSceneEditor::reject()
 {
+  accept(); // Esc and the close box keep what is on air, as Close.
+}
+void WideSceneEditor::revert()
+{
+  working_ = original_;
   controller_->setWideScenes(original_);
-  QDialog::reject();
+  refresh();
 }
 } // namespace matrix

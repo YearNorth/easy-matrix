@@ -75,6 +75,9 @@ public:
   CanvasEditor(MatrixController *controller, QWidget *parent = nullptr, const QString &focus = QString());
   ~CanvasEditor() override;
   CanvasView *view() const { return view_; }
+  // The suite's editor: every change is on air at once. Close (and Esc, and the window's close
+  // box) keeps it; revert() puts back what there was when the editor opened, and stays open.
+  void revert();
   void accept() override;
   void reject() override;
 private:

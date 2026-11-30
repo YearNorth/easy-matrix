@@ -305,6 +305,7 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
     mappingsBefore_.insert(o->assignment.displayId, o->mapping);
   }
   auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(10, 10, 10, 10); // The suite's dialog: 10 px margins, 8 between blocks.
   layout->setSpacing(8);
   // Which canvas, or which output on its own, and its name; its size on a short row below.
   auto *top = new QHBoxLayout;
@@ -332,7 +333,7 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
   // Three columns, as in the custom scene editor: the outputs, the canvas as large as it can be,
   // the selected output's settings.
   auto *body = new QHBoxLayout;
-  body->setSpacing(10);
+  body->setSpacing(8);
   outputs_ = new QListWidget;
   outputs_->setObjectName("canvasOutputs");
   outputs_->setToolTip(text("Canvas.Outputs.Tip"));
@@ -431,18 +432,30 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
   layout->addLayout(body, 1);
   // The identification beside the buttons, not on a line of its own.
   auto *bottom = new QHBoxLayout;
+  bottom->setSpacing(6);
   identify_ = new QCheckBox(text("Canvas.Identify"));
   identify_->setObjectName("canvasIdentify");
   identify_->setChecked(controller_->engine()->features().testPatterns);
   identify_->setVisible(controller_->engine()->features().testPatterns);
   bottom->addWidget(identify_, 1);
-  auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-  // Qt's own words follow Qt's translations, not the panel's: say them in the panel's language.
-  buttons->button(QDialogButtonBox::Ok)->setText(text("Common.Ok"));
-  buttons->button(QDialogButtonBox::Cancel)->setText(text("Common.Cancel"));
-  connect(buttons, &QDialogButtonBox::accepted, this, &CanvasEditor::accept);
-  connect(buttons, &QDialogButtonBox::rejected, this, &CanvasEditor::reject);
-  bottom->addWidget(buttons);
+  // The suite's editor buttons, as QuickOverlay's and TimeManager's: changes are live, Undo
+  // changes puts back what there was, Close keeps them.
+  auto *revert = new QPushButton(text("Editor.Revert"));
+  revert->setObjectName("editorRevert");
+  revert->setToolTip(text("Editor.Revert.Tip"));
+  revert->setAutoDefault(false);
+  auto *close = new QPushButton(text("Editor.Close"));
+  close->setObjectName("editorClose");
+  close->setAutoDefault(false);
+  connect(revert, &QPushButton::clicked, this, &CanvasEditor::revert);
+  connect(close, &QPushButton::clicked, this, &CanvasEditor::accept);
+  // As wide as their words, at the right edge, whatever is beside them (the note on the left
+  // may be hidden).
+  for (auto *button : {revert, close})
+    button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  bottom->addStretch(0);
+  bottom->addWidget(revert);
+  bottom->addWidget(close);
   layout->addLayout(bottom);
 
   connect(list_, &QComboBox::currentIndexChanged, this, [this](int index) {
@@ -830,12 +843,17 @@ void CanvasEditor::accept()
 }
 void CanvasEditor::reject()
 {
-  restorePatterns();
+  accept(); // Esc and the close box keep what is on air, as Close.
+}
+void CanvasEditor::revert()
+{
+  working_ = original_;
   controller_->setCanvases(original_);
   // Outputs on their own: their fit and area as they were.
   for (auto i = mappingsBefore_.constBegin(); i != mappingsBefore_.constEnd(); ++i)
     if (const auto *o = controller_->output(i.key()); o && !o->mapping.sameAs(i.value()))
       controller_->setOutputMapping(i.key(), i.value());
-  QDialog::reject();
+  refresh();
+  identify();
 }
 } // namespace matrix

@@ -1,5 +1,11 @@
 # Changelog
 
+## Non pubblicato
+
+- **In onda è rosso**, come nel multiview e in QuickOverlay e TimeManager: crosspoint in onda, bordo del preset in onda, striscia e pallino delle uscite in onda. Un'uscita in errore resta rossa con il segnale di avviso.
+- **Editor dei canvas, delle scene custom e del multiview** come quelli di QuickOverlay: le modifiche vanno subito in onda; in fondo **Annulla le modifiche** rimette tutto com'era all'apertura e **Chiudi** le tiene (anche Esc e la chiusura della finestra). I due pulsanti restano della loro larghezza, a destra.
+- Spazi uniformi nel pannello (6 px tra i controlli) e nei dialoghi (margini 10 px, 8 tra i blocchi); intestazioni della matrice come quelle della Scaletta; play e occhio disegnati come in TimeManager. Il pulsante con il focus non cambia più aspetto con il tema di OBS.
+
 ## 2.1.1 — 30 novembre 2026
 
 - **Transizione anche in Diretta.** In Diretta ogni clic va in onda con la transizione scelta nella tendina; con un Taglio va in onda subito. La barra di avanzamento segue anche queste transizioni.
