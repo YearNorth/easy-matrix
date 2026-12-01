@@ -1,44 +1,70 @@
-# EasyMatrix · plugin per OBS Studio
+# EasyMatrix for OBS Studio
 
-Matrice video nativa C++/Qt per OBS: instrada scene e fonti verso schermi e finestre indipendenti, senza toccare il Program principale. Un prodotto **YearNorth**, sviluppato da **Giordano Fiacchini**.
+[Italiano](README.it.md)
 
-**EasyMatrix è gratuito e open source** (GPL-2.0-or-later). Funziona senza account, senza attivazione e senza collegamento al sito. Se ti è utile puoi sostenerne lo sviluppo con un pagamento facoltativo dalla [pagina di EasyMatrix](https://yearnorth.com/it/easymatrix) o con [Buy Me a Coffee](https://buymeacoffee.com/yearnorth): non cambia niente nel plugin.
+A video matrix for OBS Studio: send scenes and sources to independent screens and windows (LED walls, projectors, stage monitors, TVs) without touching the main OBS Program, and switch them all at once with presets and **Preview/TAKE**.
+
+- **Matrix** of scenes/sources → outputs: the same input on several outputs; **Follow Program** follows the OBS Program with its transitions.
+- **Direct** or **Preview/TAKE**, with a private transition per output and OBS's transition duration; videos enter with the transition.
+- **PGM column**: the OBS Program in the matrix, in normal and Studio Mode, with the same TAKE as the outputs.
+- **Presets** in a list or a grid, including the Program scene. With [QuickOverlay](https://github.com/YearNorth/quick-overlay) and [TimeManager](https://github.com/YearNorth/time-manager), a preset's TAKE also puts a title and a timer on air.
+- **Canvases**: several outputs showing one picture (LED walls, side-by-side projectors), arranged in a visual editor with their **active area**; single outputs are set up in the same editor.
+- **Custom scenes**: layered scenes as large as a canvas, in real proportions, with crop, snapping to centres and alignment.
+- **Configurable multiview**: automatic or grid layout, whole canvases, OBS Program and Preview, scenes and sources, VU, signal, system status, clock, light tiles.
+- **Test patterns** and output identification to line up the screens.
+- Venue labels and mappings kept apart from OBS scene collections; unreadable data is preserved.
+- English and Italian, following the OBS language.
+
+Video only: audio stays with OBS. No warping, edge blending or guaranteed sync between displays. Every output costs GPU work.
+
+Requires OBS Studio 33.0.1 on macOS (Apple Silicon) or Windows (x64, or ARM64 with native ARM64 OBS).
+
+EasyMatrix is **free and open source** (GPL-2.0-or-later), with no account or activation. If it is useful to you, you can support its development with an optional payment on [yearnorth.com](https://yearnorth.com/en/easymatrix#get-plugin) or on [Buy Me a Coffee](https://buymeacoffee.com/yearnorth): nothing changes in the plugin.
 
 ## Download
 
-Dalla [pagina delle release](https://github.com/YearNorth/easy-matrix/releases/latest), versione **2.2.1**:
+Get the latest version from [Releases](https://github.com/YearNorth/easy-matrix/releases/latest):
 
-- `EasyMatrix-2.2.1-macOS-arm64.zip`: Mac Apple Silicon, macOS 13 o successivo, OBS 33.0.1 nativo arm64. Firma ad hoc, senza notarizzazione Apple.
-- `EasyMatrix-2.2.1-Windows-x64.zip`: OBS 33.0.1 x64 su Windows, anche in emulazione su Windows ARM.
-- `EasyMatrix-2.2.1-Windows-arm64.zip`: OBS 33.0.1 ARM64 nativo su Windows ARM.
-- `SHA256SUMS.txt`: checksum dei download. Non è una firma digitale.
+| System | File |
+| --- | --- |
+| macOS, Apple Silicon (macOS 13 or later) | `EasyMatrix-<version>-macOS-arm64.zip` |
+| Windows x64 (also Windows on ARM with OBS x64) | `EasyMatrix-<version>-Windows-x64.zip` |
+| Windows on ARM with native ARM64 OBS | `EasyMatrix-<version>-Windows-arm64.zip` |
 
-Copertura dei sistemi e limiti delle prove: [Compatibilità](docs/COMPATIBILITY.md). Mac Intel e Linux non hanno un pacchetto.
+`SHA256SUMS.txt` lists the checksums of the downloads; it is not a digital signature. There is no package for Intel Macs or Linux. What has been tested: [Compatibility](docs/COMPATIBILITY.md).
 
-## Installazione e uso
+## Install
 
-Leggi la **[guida italiana](docs/GUIDA_IT.md)** o l'**[English guide](docs/GUIDE_EN.md)** per installazione, aggiornamento, uso, recupero dei dati e disinstallazione.
+**macOS.** Close OBS, then copy `easy-matrix.plugin` into `~/Library/Application Support/obs-studio/plugins/`. The package has an ad hoc signature and is not notarized: if macOS blocks it, open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine` on `easy-matrix.plugin`.
 
-Su Mac copia `easy-matrix.plugin` in `~/Library/Application Support/obs-studio/plugins/`, con OBS chiuso. Su Windows copia `easy-matrix` in `%ProgramData%\obs-studio\plugins\`; per OBS portable usa la cartella `plugins` nella sua radice. Riavvia OBS e apri **Pannelli / Docks → EasyMatrix**.
+**Windows.** Close OBS, then copy the `easy-matrix` folder into `C:\ProgramData\obs-studio\plugins\`, so that `C:\ProgramData\obs-studio\plugins\easy-matrix\easy-matrix.dll` exists. For portable OBS use the `plugins` folder in its root. The DLL has no Authenticode signature.
 
-## Funzioni
+Restart OBS and open **Docks → EasyMatrix**. Upgrading, data recovery and removal are in the guide.
 
-- **Matrice** scene/fonti → uscite: lo stesso ingresso su più uscite, **Follow Program** che segue il Program di OBS con le sue transizioni.
-- **Diretta** oppure **Preview/TAKE**, con transizioni private per uscita e la durata delle transizioni di OBS; i video entrano con la transizione.
-- **Colonna PGM**: il Program di OBS nella matrice, in modalità normale e Studio, con lo stesso TAKE delle uscite.
-- **Preset** in elenco o griglia, anche con la scena del Program.
-- **Canvas**: più uscite che mostrano un'immagine sola (LED wall, proiettori affiancati), con un editor visivo per disporle e la loro **area attiva**; nello stesso editor anche le uscite singole.
-- **Scene custom**: scene a livelli grandi quanto un canvas, con proporzioni reali, ritaglio, aggancio ai centri e allineamento.
-- **Multiview** configurabile: disposizione automatica o su griglia, canvas interi, Program e Preview di OBS, scene e fonti, VU, segnale, Stato del sistema, orologio, riquadri leggeri.
-- **Test pattern** e identificazione delle uscite per allineare gli schermi.
-- Etichette e mappature dell'impianto separate dalle collezioni di OBS; dati non leggibili conservati.
-- Italiano e inglese, secondo la lingua di OBS.
+## Usage
 
-Solo video: l'audio resta gestito da OBS. Non ci sono warping, edge blending né sincronismo garantito fra i display. Ogni uscita costa lavoro alla GPU.
+1. In the dock, expand **Outputs** and start an output on a screen, or add a floating window with **+**.
+2. Click a crosspoint in the matrix: rows are scenes and sources, columns are outputs. The main OBS Program does not change.
+3. Switch to **Preview** to prepare several changes, then press **TAKE** (Cmd/Ctrl+Return) to put them on air together.
+4. Save the routes as a **preset** and recall it later with one click.
+5. For a LED wall or side-by-side projectors, group outputs into a **canvas** in the canvas editor.
 
-## Compilazione macOS
+The full guide is in [English](docs/GUIDE_EN.md) and [Italian](docs/GUIDA_IT.md).
 
-Servono OBS 33.0.1 in `/Applications/OBS.app`, Command Line Tools Apple, Python 3, CMake 3.24+ e gli SDK scaricati dal bootstrap. Gli hash delle dipendenze sono fissati negli script.
+| Dock | What it does |
+| --- | --- |
+| Matrix | Inputs (rows) to outputs (columns): red on air, orange prepared for the next TAKE |
+| Outputs | Start and stop each output, its settings, freeze |
+| Presets | Save, recall and load into Preview, as a list or a grid |
+| Direct / Preview | Every click on air at once, or prepared for the TAKE |
+| **TAKE** | Put the prepared changes on air with the chosen transition |
+| Multiview | Open the multiview in a window or on a free screen, and choose its layout |
+
+## Build from source
+
+The release packages are built and checked by the maintainer, then published on [Releases](https://github.com/YearNorth/easy-matrix/releases) with their checksums. The repository has no CI builds.
+
+Everything builds from a Mac with the Command Line Tools (no Xcode): macOS against OBS 33.0.1 installed in `/Applications/OBS.app`, Windows as a cross build with clang-cl, lld and the Microsoft SDKs downloaded by xwin (downloading them means accepting their license, shown by the script). Dependency hashes are pinned in the scripts.
 
 ```sh
 python3 scripts/bootstrap-macos.py
@@ -47,51 +73,19 @@ cmake --build build-release-mac --parallel 6
 ctest --test-dir build-release-mac --output-on-failure
 ```
 
-Il plugin usa Qt 6.11 e libobs dell'OBS di destinazione. Non distribuire copie di Qt, libobs, FFmpeg o del runtime NDI insieme al plugin. Gli SDK locali non sono inclusi nei pacchetti.
-
-## Compilazione Windows x64 e ARM64 dal Mac
-
-Il bootstrap richiede Homebrew, LLVM, LLD e xwin. Scaricare gli SDK Microsoft con xwin comporta accettarne la licenza, indicata nello script.
-
 ```sh
-scripts/bootstrap-windows-cross.sh
+scripts/bootstrap-windows-cross.sh        # add "arm64" for Windows ARM64
 cmake -S . -B build-release-win -DCMAKE_TOOLCHAIN_FILE=cmake/windows-clang-cl.cmake -DCMAKE_BUILD_TYPE=Release -DEASY_MATRIX_BUILD_APP=OFF -DEASY_MATRIX_BUILD_HARNESS=ON
 cmake --build build-release-win --parallel 6
 scripts/check-windows-dll.sh build-release-win/easy-matrix.dll
 ```
 
-Per OBS ARM64 nativo (`aarch64-pc-windows-msvc`; OBS 33.0.1 `Windows-arm64`, Qt 6.11.1 arm64 di obs-deps 2026-07-15, in `.deps/win-arm64`):
+For native ARM64 use `cmake/windows-arm64-clang-cl.cmake`, the `build-release-win-arm64` folder and `scripts/check-windows-dll.sh build-release-win-arm64/easy-matrix.dll arm64`. A native Visual Studio build on Windows uses `scripts/bootstrap-windows.ps1`, then `cmake -S . -B build -A x64 -DEASY_MATRIX_BUILD_APP=OFF` and `--config Release`.
 
-```sh
-scripts/bootstrap-windows-cross.sh arm64
-cmake -S . -B build-release-win-arm64 -DCMAKE_TOOLCHAIN_FILE=cmake/windows-arm64-clang-cl.cmake -DCMAKE_BUILD_TYPE=Release -DEASY_MATRIX_BUILD_APP=OFF -DEASY_MATRIX_BUILD_HARNESS=ON
-cmake --build build-release-win-arm64 --parallel 6
-scripts/check-windows-dll.sh build-release-win-arm64/easy-matrix.dll arm64
-```
+The plugin uses Qt and libobs from the target OBS: do not ship copies of Qt, libobs, FFmpeg or the NDI runtime with it.
 
-Su Windows usa Developer PowerShell x64 di Visual Studio, `scripts/bootstrap-windows.ps1`, quindi `cmake -S . -B build -A x64 -DEASY_MATRIX_BUILD_APP=OFF`, build e test con `--config Release` / `-C Release`. Vedi lo script per cambiare il percorso di OBS. La compilazione nativa Visual Studio resta distinta dalla build incrociata distribuita.
+`python3 scripts/package-release.py` builds the packages and `SHA256SUMS.txt` in `release/<version>` (`--packages Windows-arm64` for one package only). `scripts/test-changed.sh` runs the tests the changes need, `--all` runs them all: see [Tests](docs/TESTS.md). The test harness can open projectors on the main screen: do not run it during a live show. Signing with a Developer ID and notarization: [Distribution](docs/DISTRIBUTION.md). How the code works: [Architecture](docs/ARCHITECTURE.md). The sources also contain an experimental standalone app (`-DEASY_MATRIX_BUILD_APP=ON`), not included in the downloads.
 
-## Test e pacchetti
+## License
 
-`scripts/test-changed.sh` lancia i test che le modifiche richiedono, `--all` tutti: vedi [Test](docs/TESTS.md). A mano:
-
-```sh
-QT_PLUGIN_PATH="$PWD/.deps/qt6/plugins" build-release-mac/matrix-harness.app/Contents/MacOS/matrix-harness --self-test
-QT_PLUGIN_PATH="$PWD/.deps/qt6/plugins" build-release-mac/matrix-harness.app/Contents/MacOS/matrix-harness --self-test --metal
-QT_PLUGIN_PATH="$PWD/.deps/qt6/plugins" build-release-mac/matrix-harness.app/Contents/MacOS/matrix-harness --windows 4 --benchmark-seconds 300
-python3 scripts/package-release.py
-# solo il pacchetto ARM64, lasciando invariati gli altri già in release/<versione>:
-python3 scripts/package-release.py --packages Windows-arm64
-```
-
-Il laboratorio usa dati temporanei e sorgenti sintetiche. Può aprire proiettori sullo schermo principale: eseguilo fuori da una regia in onda. `--verify-plugin <binario>` verifica il caricamento ABI tramite libobs; il test non invoca l'inizializzazione del dock nel frontend completo. Lo script `windows-validation.ps1 -Harness` esegue i test Windows con le librerie dell'OBS installato.
-
-Per firmare con Developer ID passa `--mac-sign-identity` allo script di packaging, poi completa la notarizzazione e rigenera/verifica gli archivi come descritto in [Distribuzione](docs/DISTRIBUTION.md). I pacchetti standard sono firmati ad hoc e la procedura non dichiara una notarizzazione inesistente.
-
-## Codice
-
-[Architettura](docs/ARCHITECTURE.md), [test](docs/TESTS.md), [novità](CHANGELOG.md). I sorgenti contengono anche un'app autonoma sperimentale, che dipende da `suite-engine`, FFmpeg e NDI SDK, si abilita con `-DEASY_MATRIX_BUILD_APP=ON` e non è inclusa nei download.
-
-## Autore e licenza
-
-Copyright © 2026 YearNorth. [Licenza GPL-2.0-or-later](LICENSE), [dipendenze](THIRD_PARTY_NOTICES.md). Il plugin non ha telemetria né aggiornamenti automatici e nessun pagamento passa da esso. Le sorgenti di OBS instradate possono comunque usare la rete e servizi propri.
+GPL-2.0-or-later, see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The plugin has no telemetry and no automatic updates, and no payment goes through it; routed OBS sources may still use the network. EasyMatrix is a YearNorth product, an independent project not affiliated with OBS Studio. OBS and related marks belong to their respective owners.
