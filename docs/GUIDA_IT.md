@@ -1,6 +1,6 @@
 # EasyMatrix 2.2 — guida utente
 
-Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.2.0, GPL-2.0-or-later.
+Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.2.1, GPL-2.0-or-later.
 
 EasyMatrix è **gratuito e open source**: lo scarichi dalle [release su GitHub](https://github.com/YearNorth/easy-matrix/releases/latest), lo usi, lo modifichi e lo ridistribuisci secondo la GPL. Funziona anche offline, senza account e senza attivazione; questo non rende offline le sorgenti OBS che richiedono la rete. Se ti è utile puoi sostenerne lo sviluppo con un pagamento facoltativo dalla [pagina di EasyMatrix](https://yearnorth.com/it/easymatrix) o con [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Conserva una copia della collezione da **Collezione scene → Esporta** e di `pl
 
 ## Installazione Mac
 
-1. Estrai `EasyMatrix-2.2.0-macOS-arm64.zip`.
+1. Estrai `EasyMatrix-2.2.1-macOS-arm64.zip`.
 2. In Finder apri **Vai → Vai alla cartella…** e inserisci `~/Library/Application Support/obs-studio/plugins/`.
 3. Crea `plugins` se manca e copia al suo interno `easy-matrix.plugin`, sostituendo la vecchia copia dopo averla conservata altrove.
 4. Riavvia OBS e apri **Pannelli / Docks → EasyMatrix**. Il pulsante **i** mostra la versione.
@@ -27,7 +27,7 @@ Questo rimuove la quarantena dal solo plugin e consente l'esecuzione di questo c
 
 ## Installazione Windows
 
-1. Estrai `EasyMatrix-2.2.0-Windows-x64.zip`, oppure `EasyMatrix-2.2.0-Windows-arm64.zip` per OBS ARM64 nativo.
+1. Estrai `EasyMatrix-2.2.1-Windows-x64.zip`, oppure `EasyMatrix-2.2.1-Windows-arm64.zip` per OBS ARM64 nativo.
 2. Apri `%ProgramData%\obs-studio\plugins\` da Esplora file, creando le cartelle mancanti.
 3. Copia la cartella `easy-matrix` al suo interno. Il risultato deve essere `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`. La sottocartella `data` è accanto alla DLL.
 4. Se aggiorni una vecchia versione installata in `C:\Program Files\obs-studio\obs-plugins\64bit\`, sposta **solo** `easy-matrix.dll` fuori da quella cartella, conservandola come backup. Rimuovi anche un'eventuale vecchia copia in `plugins\easy-matrix\bin\64bit\`. Possono servire permessi amministrativi.
@@ -41,8 +41,8 @@ La DLL non ha firma Authenticode. Non copiare DLL Qt o libobs da Internet o dall
 
 Su un PC Windows ARM scegli il pacchetto in base a come gira OBS:
 
-- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.2.0-Windows-arm64.zip`.
-- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.2.0-Windows-x64.zip`.
+- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.2.1-Windows-arm64.zip`.
+- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.2.1-Windows-x64.zip`.
 
 Per verificarlo, con OBS aperto: **Gestione attività → Dettagli**, clic destro sull'intestazione delle colonne → **Seleziona colonne → Architettura**; la riga `obs64.exe` indica **ARM64** o **x64**. La DLL sbagliata non viene caricata e il pannello EasyMatrix non compare. I percorsi di installazione sono gli stessi per entrambi i pacchetti. La DLL ARM64 è stata collaudata in OBS 33.0.1 ARM64 nativo su Windows 11 ARM in macchina virtuale: vedi `COMPATIBILITY.md`.
 
@@ -66,7 +66,7 @@ In **Diretta** ogni clic va subito in onda, con la transizione scelta (con un Ta
 
 Salva e richiama i preset dalla scheda **Preset**, in elenco o griglia. Con Preview attivo si salva ciò che è preparato; con Diretta si salva ciò che è assegnato. **Carica in Preview** permette di preparare e modificare un preset senza mandarlo subito in onda. Un preset è una fotografia completa degli instradamenti: le uscite che non vi compaiono vanno a nero. La mappatura non cambia con i preset.
 
-**Titoli e timer nei preset.** Con **QuickOverlay** e **TimeManager** installati, un preset può mandare in onda con il suo TAKE anche un titolo e un timer, come le memorie di un mixer video: «Intervento 1» mette il relatore sulle uscite, il suo sottopancia e il suo countdown. Salvando un preset, la finestra offre il titolo pronto in QuickOverlay e il timer pronto in TimeManager (se non c'è niente di pronto, quello in onda): spuntali per includerli; spenti all'inizio. Dopo, con il tasto destro sul preset nell'elenco, **Titolo** e **Timer** si scelgono dall'elenco dei titoli e dei timer, oppure **Nessuno**. Senza niente spuntato il TAKE del preset non manda in onda né titoli né timer, e non toglie quelli già in onda. Il preset ricorda il titolo e il timer per il loro codice, non per il testo: se correggi un nome in QuickOverlay, il preset usa quello corretto. In **Preview** il richiamo li prepara nei due plugin (il pallino arancione) senza toccare ciò che è in onda; il **TAKE** di EasyMatrix manda in onda insieme uscite, titolo e timer, ognuno con la sua transizione e con la durata di OBS, quindi finiscono insieme; il timer parte come con il TAKE di TimeManager. Va in onda solo ciò che il preset ha preparato, anche se nel frattempo nel pannello di QuickOverlay è stato scelto un altro titolo. **Scarta** dimentica anche titolo e timer preparati. In **Diretta** il richiamo li manda subito in onda. Per togliere un titolo o un timer si usano i pannelli di QuickOverlay e TimeManager, che restano indipendenti. Nell'elenco dei preset due piccole icone, un sottopancia e un cronometro, dicono che un preset include un titolo e un timer; passandoci sopra con il cursore il suggerimento dice quali. Le icone sono arancioni se un titolo o un timer non c'è più (riga tolta dalla scaletta, timer eliminato, plugin non installato): il richiamo lo salta e lo dice. Senza i due plugin i preset tengono titolo e timer e richiamano solo le uscite.
+**Titoli e timer nei preset.** Con **QuickOverlay** e **TimeManager** installati (1.0.0 o successivi), un preset può mandare in onda con il suo TAKE anche un titolo e un timer, come le memorie di un mixer video: «Intervento 1» mette il relatore sulle uscite, il suo sottopancia e il suo countdown. Salvando un preset, la finestra offre il titolo pronto in QuickOverlay e il timer pronto in TimeManager (se non c'è niente di pronto, quello in onda): spuntali per includerli; spenti all'inizio. Dopo, con il tasto destro sul preset nell'elenco, **Titolo** e **Timer** si scelgono dall'elenco dei titoli e dei timer, oppure **Nessuno**. Senza niente spuntato il TAKE del preset non manda in onda né titoli né timer, e non toglie quelli già in onda. Il preset ricorda il titolo e il timer per il loro codice, non per il testo: se correggi un nome in QuickOverlay, il preset usa quello corretto. In **Preview** il richiamo li prepara nei due plugin (il pallino arancione) senza toccare ciò che è in onda; il **TAKE** di EasyMatrix manda in onda insieme uscite, titolo e timer, ognuno con la sua transizione e con la durata di OBS, quindi finiscono insieme; il timer parte come con il TAKE di TimeManager. Va in onda solo ciò che il preset ha preparato, anche se nel frattempo nel pannello di QuickOverlay è stato scelto un altro titolo. **Scarta** dimentica anche titolo e timer preparati. In **Diretta** il richiamo li manda subito in onda. Per togliere un titolo o un timer si usano i pannelli di QuickOverlay e TimeManager, che restano indipendenti. Nell'elenco dei preset due piccole icone, un sottopancia e un cronometro, dicono che un preset include un titolo e un timer; passandoci sopra con il cursore il suggerimento dice quali. Le icone sono arancioni se un titolo o un timer non c'è più (riga tolta dalla scaletta, timer eliminato, plugin non installato): il richiamo lo salta e lo dice. Senza i due plugin i preset tengono titolo e timer e richiamano solo le uscite.
 
 Il multiview si apre dal pulsante dedicato, in finestra o fullscreen su uno schermo libero. Mostra Program e, in modalità Preview, Preview delle uscite, con la Preview a sinistra. Un **canvas** è un riquadro solo, con l'immagine intera nelle sue proporzioni reali (per esempio 32:9), i confini tra gli schermi segnati e il nome di ciascuno; i test pattern compaiono nella parte del loro schermo. Con la colonna PGM accesa, il primo riquadro è il **Program di OBS**, bordo rosso, cioè ciò che va in streaming; accanto, in modalità Studio o in Preview, la scena che va in onda al prossimo TAKE. I riquadri si dispongono in righe, alti uguali e larghi secondo le loro proporzioni, il più grandi possibile.
 

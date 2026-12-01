@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1 — 1 dicembre 2026
+
+- Titoli e timer nei preset: servono **QuickOverlay 1.0.0** e **TimeManager 1.0.0**, o successivi. La 2.2.0 indicava per errore QuickOverlay 0.1.1, che non ha l'interfaccia per EasyMatrix.
+- Elenco **Uscite** senza righe (nessuna uscita, o tutti gli schermi fuori dalla matrice): la sezione non lascia più uno spazio vuoto. Accanto a «Uscite» c'è «nessuna», e il suggerimento dice perché e come averne: collegare uno schermo, rimettere gli schermi da Opzioni o aggiungere una finestra con +.
+
 ## 2.2.0 — 1 dicembre 2026
 
 - **Freeze** su ogni uscita: il pulsante col fiocco di neve nella riga la ferma sull'ultima immagine, presa una volta sola. Dietro rotte, preset e TAKE continuano e la sorgente resta attiva; togliendo il freeze va in onda la rotta attuale con la transizione scelta. Su un canvas vale per tutte le sue uscite con un'immagine sola. La riga dice Freeze, il multiview aggiunge «FREEZE». Finisce quando l'uscita si ferma o i canvas cambiano; non si salva.

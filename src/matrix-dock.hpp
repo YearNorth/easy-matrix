@@ -48,6 +48,7 @@ private:
   void updatePresetMarks();
   void applyView();
   void updateOutputsVisibility();
+  int shownOutputs() const; // Rows in the Outputs list: control-room screens have none.
   void updateTake();
   void refreshTransitions();
   void showMultiviewMenu();

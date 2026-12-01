@@ -1,4 +1,4 @@
-# EasyMatrix 2.2.0 — OBS Studio plugin
+# EasyMatrix 2.2.1 — OBS Studio plugin
 
 **EasyMatrix by YearNorth** · GPL-2.0-or-later.
 
@@ -17,4 +17,4 @@ OBS Studio **33.0.1**. macOS package: **Apple Silicon / arm64**, ad hoc signed, 
 
 Riavvia OBS e apri **Pannelli / Docks → EasyMatrix**. Leggi la guida prima di aggiornare una vecchia installazione. Conserva un backup di collezione e mappature.
 
-The corresponding source is at github.com/YearNorth/easy-matrix (tag 2.2.0) and in `EasyMatrix-2.2.0-source.zip`, with `SHA256SUMS.txt`. Solo plugin video: l'app autonoma sperimentale non è inclusa.
+The corresponding source is at github.com/YearNorth/easy-matrix (tag 2.2.1) and in `EasyMatrix-2.2.1-source.zip`, with `SHA256SUMS.txt`. Solo plugin video: l'app autonoma sperimentale non è inclusa.

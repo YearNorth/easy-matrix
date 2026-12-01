@@ -1092,21 +1092,37 @@ void MatrixDock::refreshIcons()
   gridLayout_->setText(missing ? QStringLiteral("G") : QString());
 
 }
-void MatrixDock::updateOutputsVisibility()
+int MatrixDock::shownOutputs() const
 {
-  // The rows shown: a control-room screen has none, so it takes no room either.
+  // A control-room screen has no row.
   int rows = 0;
   for (const auto *o : controller_->outputs())
     rows += controller_->isControlScreen(o->assignment.displayId) ? 0 : 1;
+  return rows;
+}
+void MatrixDock::updateOutputsVisibility()
+{
+  const int rows = shownOutputs();
+  // Nothing to list: the section takes no room at all; its heading says "none", and its tooltip
+  // why and what to do.
+  if (rows == 0) {
+    outputsToggle_->setText(text("Outputs.Heading") + text("Outputs.None"));
+    outputsToggle_->setChecked(false);
+    outputsToggle_->setEnabled(false);
+    outputsToggle_->setArrowType(Qt::NoArrow);
+    outputsScroll_->setVisible(false);
+    return;
+  }
+  outputsToggle_->setText(text("Outputs.Heading"));
   // Open or closed by the user, in both views: the same choice for Matrice and Preset.
-  const bool open = rows == 0 || controller_->outputsExpanded();
+  const bool open = controller_->outputsExpanded();
   outputsToggle_->setChecked(open);
-  outputsToggle_->setEnabled(rows > 0);
+  outputsToggle_->setEnabled(true);
   outputsToggle_->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
   outputsScroll_->setVisible(open);
   // One line per output, 30 points high. Up to four show without scrolling.
   const int rowHeight = 30 + outputs_->spacing();
-  outputsScroll_->setFixedHeight(rows == 0 ? 44 : qMin(rows, 4) * rowHeight - outputs_->spacing());
+  outputsScroll_->setFixedHeight(qMin(rows, 4) * rowHeight - outputs_->spacing());
 }
 void MatrixDock::applyView()
 {
@@ -1881,12 +1897,6 @@ void MatrixDock::rebuildOutputs()
     });
     outputs_->addWidget(row);
   }
-  if (controller_->outputs().empty()) {
-    auto *empty = themedLabel(text("Outputs.Empty"),
-                              QStringLiteral("text-muted"));
-    empty->setWordWrap(true);
-    outputs_->addWidget(empty);
-  }
   outputs_->addStretch();
   updateOutputsVisibility();
 }
@@ -1936,8 +1946,12 @@ void MatrixDock::updateRoutes()
           heading->setData(Qt::UserRole, tally);
           heading->setIcon(tallyIcon(tallyColorFor(tally)));
         }
-  outputsToggle_->setToolTip(text("Outputs.Tip")
-    .arg(controller_->inputs().size()).arg(connected).arg(live).arg(versionText_, QString::fromUtf8(about::author)));
+  QString outputsTip = text("Outputs.Tip")
+    .arg(controller_->inputs().size()).arg(connected).arg(live).arg(versionText_, QString::fromUtf8(about::author));
+  // With no row, why: every screen is out of the matrix, or there is no output at all.
+  if (shownOutputs() == 0)
+    outputsTip += QStringLiteral("\n\n") + (controller_->outputs().empty() ? text("Outputs.Empty") : text("Outputs.AllExcluded"));
+  outputsToggle_->setToolTip(outputsTip);
   for (int i = 0; i < outputs_->count(); ++i) {
     auto *row = outputs_->itemAt(i)->widget();
     if (!row || row->objectName() != QStringLiteral("outputRow"))

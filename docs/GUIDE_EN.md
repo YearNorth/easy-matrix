@@ -1,6 +1,6 @@
 # EasyMatrix 2.2 — user guide
 
-Independent video routing for OBS Studio. EasyMatrix by YearNorth. Version 2.2.0, GPL-2.0-or-later.
+Independent video routing for OBS Studio. EasyMatrix by YearNorth. Version 2.2.1, GPL-2.0-or-later.
 
 EasyMatrix is **free and open source**: download it from the [GitHub releases](https://github.com/YearNorth/easy-matrix/releases/latest), use, modify and redistribute it under the GPL. It works offline, with no account and no activation; OBS sources that need the network still do. If you find it useful, you can support its development with an optional payment on the [EasyMatrix page](https://yearnorth.com/en/easymatrix) or with [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Before upgrading, export your scene collection and back up `plugin_config/easy-m
 
 ## macOS installation
 
-Extract `EasyMatrix-2.2.0-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
+Extract `EasyMatrix-2.2.1-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
 
 The standard package is **ad hoc signed and is not Apple notarized**. If macOS blocks it, verify the download's origin and checksum, then use **System Settings → Privacy & Security → Open Anyway**, if available. You can explicitly authorize just this copy with OBS closed:
 
@@ -24,7 +24,7 @@ This removes quarantine from this plugin and allows this unnotarized code to exe
 
 ## Windows installation
 
-Extract `EasyMatrix-2.2.0-Windows-x64.zip`, or `EasyMatrix-2.2.0-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
+Extract `EasyMatrix-2.2.1-Windows-x64.zip`, or `EasyMatrix-2.2.1-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
 
 When upgrading older packages, move **only** the old `easy-matrix.dll` out of `C:\Program Files\obs-studio\obs-plugins\64bit\`, or out of the old `plugins\easy-matrix\bin\64bit\` directory, and keep it as a backup. Restart OBS and open **Docks → EasyMatrix**.
 
@@ -34,8 +34,8 @@ For **portable OBS**, use `<OBS directory>\plugins\easy-matrix\easy-matrix.dll` 
 
 On a Windows ARM PC, pick the package that matches how OBS runs:
 
-- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.2.0-Windows-arm64.zip`.
-- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.2.0-Windows-x64.zip`.
+- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.2.1-Windows-arm64.zip`.
+- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.2.1-Windows-x64.zip`.
 
 To check, with OBS running: **Task Manager → Details**, right-click the column header → **Select columns → Architecture**; the `obs64.exe` row reads **ARM64** or **x64**. The wrong DLL is not loaded and the EasyMatrix dock does not appear. Both packages install to the same paths. The ARM64 DLL has been tested in native ARM64 OBS 33.0.1 on Windows 11 ARM in a virtual machine: see `COMPATIBILITY.md`.
 
@@ -59,7 +59,7 @@ In **Direct** every click goes on air at once, with the chosen transition (with 
 
 The **Presets** tab offers list and grid views. Saving in Preview mode stores the prepared routes; otherwise it stores the current routes. **Load into Preview** loads a preset for editing without switching the outputs. A preset is a complete snapshot: outputs absent from it become black. Presets never change output mapping.
 
-**Titles and timers in presets.** With **QuickOverlay** and **TimeManager** installed, a preset's TAKE can also put a title and a timer on air, as a vision mixer's memories: "Talk 1" puts the speaker on the outputs, their lower third and their countdown. When a preset is saved, the window offers the title ready in QuickOverlay and the timer ready in TimeManager (with nothing ready, the one on air): tick them to include them; they start unticked. Later, with a right click on the preset in the list, **Title** and **Timer** are picked from the list of titles and timers, or **None**. With nothing ticked the preset's TAKE puts no title or timer on air, and does not take off those on air. The preset remembers the title and the timer by their code, not their text: correct a name in QuickOverlay and the preset uses the corrected one. In **Preview** the recall prepares them in the two plugins (the orange dot) without touching what is on air; EasyMatrix's **TAKE** puts outputs, title and timer on air together, each with its own transition and OBS's duration, so they end together; the timer starts as with TimeManager's TAKE. Only what the preset prepared goes on air, even if another title was chosen in QuickOverlay's panel meanwhile. **Discard** forgets the prepared title and timer too. In **Direct** the recall puts them on air at once. To take a title or timer off, use QuickOverlay's and TimeManager's panels, which stay independent. In the preset list two small icons, a lower third and a stopwatch, show that a preset includes a title and a timer; hovering shows which. The icons turn orange when a title or timer is gone (row removed from the rundown, timer deleted, plugin not installed): the recall skips it and says so. Without the two plugins presets keep their title and timer and recall only the outputs.
+**Titles and timers in presets.** With **QuickOverlay** and **TimeManager** installed (1.0.0 or later), a preset's TAKE can also put a title and a timer on air, as a vision mixer's memories: "Talk 1" puts the speaker on the outputs, their lower third and their countdown. When a preset is saved, the window offers the title ready in QuickOverlay and the timer ready in TimeManager (with nothing ready, the one on air): tick them to include them; they start unticked. Later, with a right click on the preset in the list, **Title** and **Timer** are picked from the list of titles and timers, or **None**. With nothing ticked the preset's TAKE puts no title or timer on air, and does not take off those on air. The preset remembers the title and the timer by their code, not their text: correct a name in QuickOverlay and the preset uses the corrected one. In **Preview** the recall prepares them in the two plugins (the orange dot) without touching what is on air; EasyMatrix's **TAKE** puts outputs, title and timer on air together, each with its own transition and OBS's duration, so they end together; the timer starts as with TimeManager's TAKE. Only what the preset prepared goes on air, even if another title was chosen in QuickOverlay's panel meanwhile. **Discard** forgets the prepared title and timer too. In **Direct** the recall puts them on air at once. To take a title or timer off, use QuickOverlay's and TimeManager's panels, which stay independent. In the preset list two small icons, a lower third and a stopwatch, show that a preset includes a title and a timer; hovering shows which. The icons turn orange when a title or timer is gone (row removed from the rundown, timer deleted, plugin not installed): the recall skips it and says so. Without the two plugins presets keep their title and timer and recall only the outputs.
 
 The multiview button opens a window or uses a free physical screen. It shows output Program and, in Preview mode, Preview, with Preview on the left. A **canvas** is one tile, its whole picture in its real proportions (for example 32:9), with the seams between screens marked and each screen named; test patterns show in their own screen's part. With the PGM column on, the first tile is **OBS's Program**, red, what goes to the stream; beside it, in Studio Mode or in Preview, the scene that goes on air at the next TAKE. Tiles are laid out in rows, all as high, as wide as their proportions say, as large as possible.
 

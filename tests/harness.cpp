@@ -947,6 +947,37 @@ int main(int argc, char **argv)
       controller->setViewMode("matrix");
       outputsToggle->click();
       check(outputsList->isHidden() && !controller->outputsExpanded(), "The outputs list closes again in matrix mode");
+      {
+        // Every screen out of the matrix: no row to list, so the section takes no room at all, and
+        // its heading says why in its tooltip. Even when it had been left open.
+        controller->setOutputsExpanded(true);
+        QStringList excluded, running; // Taking a screen out stops its output: put it all back after.
+        for (auto *o : controller->outputs())
+          if (!matrix::isAddedOutput(o->assignment.displayId) && !controller->isControlScreen(o->assignment.displayId)) {
+            if (o->projector)
+              running << o->assignment.displayId;
+            controller->setControlScreen(o->assignment.displayId, true);
+            excluded << o->assignment.displayId;
+          }
+        settle();
+        bool onlyScreens = true;
+        for (auto *o : controller->outputs())
+          onlyScreens = onlyScreens && !matrix::isAddedOutput(o->assignment.displayId);
+        if (const int at = app.arguments().indexOf(QStringLiteral("--save-patterns")); at >= 0 && at + 1 < app.arguments().size())
+          dock->grab().toImage().save(QDir(app.arguments()[at + 1]).filePath(QStringLiteral("outputs-none.png")));
+        check(onlyScreens && !excluded.isEmpty() && outputsList->isHidden() && !outputsToggle->isEnabled() &&
+          outputsToggle->text() == QStringLiteral("Uscite · nessuna") && outputsToggle->arrowType() == Qt::NoArrow &&
+          outputsToggle->toolTip().contains(QStringLiteral("Tutti gli schermi sono fuori dalla matrice")),
+          "Every screen out of the matrix: the Outputs section takes no room, says «nessuna» and why");
+        for (const auto &screen : excluded)
+          controller->setControlScreen(screen, false);
+        for (const auto &screen : running)
+          controller->start(screen);
+        controller->setOutputsExpanded(false);
+        settle();
+        check(outputsList->isHidden() && outputsToggle->isEnabled() && outputsToggle->text() == QStringLiteral("Uscite") &&
+          outputsToggle->arrowType() == Qt::RightArrow, "With the screens back the section is as before, closed");
+      }
       auto *filterButton = dock->findChild<QPushButton *>(QStringLiteral("filterButton"));
       auto *filterMenu = filterButton->findChild<QMenu *>();
       check(!filterButton->menu() && filterMenu && filterMenu->actions().size() == 3, "The filter icon has no menu arrow painted over it");
