@@ -257,8 +257,9 @@ void MatrixController::scheduleRefresh()
 }
 void MatrixController::discardPending()
 {
-  const bool any = model_.discard() || !programPending_.isEmpty();
+  const bool any = model_.discard() || !programPending_.isEmpty() || pendingTitle_ || pendingTimer_;
   programPending_.clear(); // OBS's own Studio preview is left as it is: it is also the operator's.
+  dropPendingContent();     // In the plugins the item stays ready: it is also the operator's.
   for (auto *o : outputs())
     syncPreview(*o);
   if (any)
@@ -408,14 +409,19 @@ void MatrixController::restartWhenSettled(const QString &id)
 }
 void MatrixController::sync(Output &o)
 {
-  // With Preview/TAKE each output is drawn through a transition of its own. In Diretta only
-  // while a click's transition runs: then the output goes back to showing its route directly.
-  const bool viaTransition = (model_.takeMode() || o.taking) && !shuttingDown_;
-  if (viaTransition) {
-    attachedTransition_ = effectiveTransition();
-    engine_->attachTransition(*o.video, attachedTransition_, o.assignment);
+  if (isFrozen(o.assignment.displayId) && !shuttingDown_) {
+    // The still picture, with the route on air behind it.
+    engine_->showFrozen(*o.video, freezeKey(o.assignment.displayId), o.assignment, o.rendering, drawnMapping(o));
+  } else {
+    // With Preview/TAKE each output is drawn through a transition of its own. In Diretta only
+    // while a click's transition runs: then the output goes back to showing its route directly.
+    const bool viaTransition = (model_.takeMode() || o.taking) && !shuttingDown_;
+    if (viaTransition) {
+      attachedTransition_ = effectiveTransition();
+      engine_->attachTransition(*o.video, attachedTransition_, o.assignment);
+    }
+    engine_->show(*o.video, o.assignment, o.rendering, drawnMapping(o), viaTransition);
   }
-  engine_->show(*o.video, o.assignment, o.rendering, drawnMapping(o), viaTransition);
   syncPreview(o);
   if (o.pattern != TestPattern::None) {
     const auto list = outputs();
@@ -541,15 +547,22 @@ void MatrixController::take()
     }
     tookProgram = true;
   }
+  // The preset's title and timer, in the same moment: each with its own transition and OBS's
+  // duration, so they all end together.
+  const bool tookContent = takeContent();
   if (!moved.isEmpty())
     changed();
-  else if (tookProgram)
+  else if (tookProgram || tookContent)
     Q_EMIT routesChanged();
 }
 void MatrixController::transitionTo(Output &o, const Assignment *from)
 {
   // From what the output shows to its route on air, through its transition: TAKE, or a click in
   // Diretta (from: what it showed before). A cut, or no transition at all, simply shows it.
+  if (isFrozen(o.assignment.displayId)) {
+    sync(o); // Behind the still picture: nothing to see until it goes.
+    return;
+  }
   if (!model_.takeMode() && (!from || !o.rendering || engine_->transitionCuts(effectiveTransition()))) {
     sync(o);
     return;
@@ -656,6 +669,7 @@ void MatrixController::setTakeMode(bool enabled)
   if (shuttingDown_ || !model_.setTakeMode(enabled))
     return;
   programPending_.clear();
+  dropPendingContent();
   // Leaving: every output goes back to its input first, then the transitions can go. Diretta
   // attaches one again for each click.
   for (auto *o : outputs())
@@ -884,12 +898,14 @@ MultiviewPlan MatrixController::multiviewPlan(const ViewLayout *layout) const
     }
     return lead;
   };
+  // After the route: why a tile is black (stopped), or that it holds still (frozen).
   const auto stopped = [&](const Canvas *c, const Output &o) {
+    const QString frozen = isFrozen(o.assignment.displayId) ? text("Multiview.Frozen") : QString();
     if (!c)
-      return o.projector ? QString() : text("Multiview.Stopped");
+      return o.projector ? frozen : text("Multiview.Stopped");
     for (const auto &m : c->members)
       if (const auto *member = output(m.displayId); member && member->projector)
-        return QString();
+        return frozen;
     return text("Multiview.Stopped");
   };
   const auto obsTile = [&](MultiviewTile &tile) {
@@ -1127,6 +1143,73 @@ void MatrixController::toggleBlack(const QString &displayId)
     changed();
   }
 }
+QString MatrixController::freezeKey(const QString &displayId) const
+{
+  if (const auto *c = canvasOf(displayId))
+    return c->id;
+  return displayId;
+}
+bool MatrixController::canFreeze(const QString &displayId) const
+{
+  // A running output, or a canvas with one: there is a picture to hold.
+  if (!engine_->features().freeze || shuttingDown_)
+    return false;
+  const QString key = freezeKey(displayId);
+  for (auto *o : outputs())
+    if (freezeKey(o->assignment.displayId) == key && o->rendering)
+      return true;
+  return false;
+}
+void MatrixController::setFrozen(const QString &displayId, bool frozen)
+{
+  if (frozen == isFrozen(displayId) || (frozen && !canFreeze(displayId)) || shuttingDown_)
+    return;
+  const QString key = freezeKey(displayId);
+  std::vector<Output *> members;
+  for (auto *o : outputs())
+    if (freezeKey(o->assignment.displayId) == key)
+      members.push_back(o);
+  if (frozen) {
+    // One picture for a whole canvas, taken from its leader: every member shows its own part of
+    // it, so the wall stays in one piece.
+    auto *leader = output(canvasLeader(displayId));
+    if (!leader || !engine_->freeze(*leader->video, key))
+      return;
+    frozen_.insert(key);
+    for (auto *o : members)
+      sync(*o);
+  } else {
+    // From the still picture to what is on air now, as a click in Diretta: through the TAKE's
+    // transition, at once with a cut. An output already drawn through its transition (Preview/TAKE)
+    // first shows the still picture through it.
+    frozen_.remove(key);
+    for (auto *o : members) {
+      Assignment still = o->assignment;
+      still.sourceUuid = frozenRoute(key);
+      still.black = false;
+      if (engine_->hasTransition(*o->video))
+        engine_->show(*o->video, still, o->rendering, drawnMapping(*o), true);
+      transitionTo(*o, &still);
+    }
+    engine_->releaseFreeze(key); // A transition leaving it keeps it until its end.
+  }
+  Q_EMIT routesChanged();
+}
+void MatrixController::dropFreeze(const QString &key)
+{
+  if (!frozen_.remove(key))
+    return;
+  for (auto *o : outputs())
+    if (freezeKey(o->assignment.displayId) == key)
+      sync(*o);
+  engine_->releaseFreeze(key);
+}
+void MatrixController::dropAllFreezes()
+{
+  const auto keys = frozen_.values();
+  for (const auto &key : keys)
+    dropFreeze(key);
+}
 const Canvas *MatrixController::canvasOf(const QString &displayId) const
 {
   for (const auto &c : canvases_)
@@ -1186,6 +1269,8 @@ void MatrixController::setCanvases(const QVector<Canvas> &canvases)
 {
   if (shuttingDown_)
     return;
+  // A frozen canvas's picture no longer fits its members: they show what is on air again.
+  dropAllFreezes();
   // Through the file format: the same rules as a saved file, such as one canvas per output.
   canvases_ = canvasesFromJson(canvasesToJson(canvases));
   mappingTimer_.start();
@@ -1296,6 +1381,9 @@ void MatrixController::stop(const QString &id)
     p->retire();
   o->projector = nullptr;
   o->rendering = false;
+  // A freeze lasts while something shows it: the output, or another member of its canvas.
+  if (isFrozen(id) && !canFreeze(id))
+    dropFreeze(freezeKey(id));
   sync(*o);
   updateSleepInhibition();
   Q_EMIT routesChanged();
@@ -1456,10 +1544,11 @@ void MatrixController::removeOutput(const QString &id)
   Q_EMIT topologyChanged();
   changed();
 }
-void MatrixController::savePreset(const QString &name)
+void MatrixController::savePreset(const QString &name, const PresetContent &title, const PresetContent &timer)
 {
   if (!model_.savePreset(name))
     return;
+  model_.setPresetContent(name.trimmed(), title, timer);
   if (programColumn()) {
     // As for the outputs: with Preview/TAKE what is prepared, otherwise what is on air.
     Assignment program;
@@ -1489,6 +1578,9 @@ void MatrixController::recallPreset(const QString &name)
   // Its Program scene too, with the outputs: prepared in Preview/TAKE, on air at once in Direct.
   if (const auto *preset = model_.preset(name); preset && programColumn() && isProgramScene(preset->program.sourceUuid))
     routeProgram(preset->program.sourceUuid);
+  const QStringList missing = missingContent(name);
+  if (const auto *preset = model_.preset(name))
+    recallContent(*preset);
   Q_EMIT topologyChanged();
   if (model_.takeMode()) {
     Q_EMIT routesChanged();
@@ -1497,6 +1589,93 @@ void MatrixController::recallPreset(const QString &name)
     changed();
     Q_EMIT message(text("Presets.Recalled").arg(name));
   }
+  if (!missing.isEmpty())
+    Q_EMIT message(text("Presets.ContentMissing").arg(name, missing.join(QStringLiteral(", "))));
+}
+void MatrixController::setSuiteLink(SuiteLink *link)
+{
+  delete suite_;
+  suite_ = link;
+  dropPendingContent();
+  if (suite_) {
+    suite_->setParent(this);
+    // Titles and timers renamed, removed, put on air: the presets' marks follow.
+    connect(suite_, &SuiteLink::changed, this, &MatrixController::presetsChanged);
+  }
+}
+SuiteState MatrixController::suiteState(SuiteContent kind) const
+{
+  return suite_ ? suite_->state(kind) : SuiteState();
+}
+void MatrixController::setPresetContent(const QString &name, const PresetContent &title, const PresetContent &timer)
+{
+  if (shuttingDown_ || !model_.setPresetContent(name, title, timer))
+    return;
+  Q_EMIT presetsChanged();
+  changed();
+}
+QStringList MatrixController::missingContent(const QString &name) const
+{
+  QStringList missing;
+  const auto *preset = model_.preset(name);
+  if (!preset)
+    return missing;
+  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+    const PresetContent &content = kind == SuiteContent::Title ? preset->title : preset->timer;
+    if (!content.isSet())
+      continue;
+    const QString plugin = kind == SuiteContent::Title ? QStringLiteral("QuickOverlay") : QStringLiteral("TimeManager");
+    const SuiteState state = suiteState(kind);
+    if (!state.present || !state.item(content.id))
+      missing << QStringLiteral("%1 (%2)").arg(content.name.isEmpty() ? content.id : content.name, plugin);
+  }
+  return missing;
+}
+const PresetContent *MatrixController::pendingContent(SuiteContent kind) const
+{
+  const auto &p = kind == SuiteContent::Title ? pendingTitle_ : pendingTimer_;
+  return p ? &*p : nullptr;
+}
+void MatrixController::recallContent(const Preset &preset)
+{
+  // A new recall replaces what the last one prepared, even when it leaves the content alone.
+  dropPendingContent();
+  if (!suite_)
+    return;
+  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+    const PresetContent &content = kind == SuiteContent::Title ? preset.title : preset.timer;
+    if (!content.isSet())
+      continue; // Not ticked: nothing goes on air.
+    const SuiteState state = suite_->state(kind);
+    if (!state.present || !state.item(content.id))
+      continue; // Missing: said by missingContent(), and nothing done.
+    if (model_.takeMode()) {
+      // Prepared, as a click in the plugin's panel; on air at the TAKE.
+      suite_->prepare(kind, content.id);
+      pending(kind) = content;
+    } else {
+      suite_->take(kind, content.id);
+    }
+  }
+}
+bool MatrixController::takeContent()
+{
+  bool any = false;
+  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+    auto &p = pending(kind);
+    if (!p)
+      continue;
+    any = true;
+    if (suite_)
+      suite_->take(kind, p->id);
+    p.reset();
+  }
+  return any;
+}
+void MatrixController::dropPendingContent()
+{
+  pendingTitle_.reset();
+  pendingTimer_.reset();
 }
 void MatrixController::deletePreset(const QString &name)
 {
@@ -1508,6 +1687,7 @@ void MatrixController::load(const Configuration &config)
 {
   saveTimer_.stop(); // A pending edit belongs to the outgoing collection.
   transitionTimer_.stop();
+  dropPendingContent();
   programQueued_.clear(); // Its scenes are the outgoing collection's.
   programQueueTimer_.stop();
   stopAll();
@@ -1535,6 +1715,7 @@ void MatrixController::load(const Configuration &config)
 void MatrixController::clearCollection()
 {
   saveTimer_.stop();
+  dropPendingContent();
   stopAll();
   // A retired window keeps its channel's picture for a moment longer: not the input too.
   // Test patterns end with the show: the next collection starts without them.

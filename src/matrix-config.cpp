@@ -87,6 +87,52 @@ QVector<OutputMapping> mappingsFromJson(const QJsonValue &value)
   }
   return result;
 }
+const SuiteItem *SuiteState::item(const QString &id) const
+{
+  for (const auto &i : items)
+    if (i.id == id)
+      return &i;
+  return nullptr;
+}
+SuiteState suiteStateFromJson(SuiteContent kind, const QByteArray &json)
+{
+  SuiteState state;
+  const QJsonObject o = QJsonDocument::fromJson(json).object();
+  if (o.value("api").toInt() < 1)
+    return state;
+  state.present = true;
+  // QuickOverlay: items with a title; TimeManager: timers with a name.
+  const bool titles = kind == SuiteContent::Title;
+  for (const auto &entry : o.value(titles ? "items" : "timers").toArray()) {
+    const QJsonObject e = entry.toObject();
+    const QString id = e.value("id").toString();
+    if (!id.isEmpty())
+      state.items.append({id, e.value(titles ? "title" : "name").toString().simplified().left(256)});
+  }
+  state.ready = o.value("ready").toString();
+  state.onAir = o.value("onAir").toString();
+  return state;
+}
+namespace {
+// Only when ticked: presets saved before stay as they were.
+void writeContent(QJsonObject &preset, const char *key, const PresetContent &content)
+{
+  if (content.isSet())
+    preset.insert(QLatin1String(key), QJsonObject{{"id", content.id}, {"name", content.name}});
+}
+PresetContent readContent(const QJsonValue &value)
+{
+  // The first build had "action": "show" with the id, or "clear" (take off), which is now simply
+  // nothing ticked.
+  PresetContent content;
+  const auto o = value.toObject();
+  if (o.value("action").toString() == QStringLiteral("clear") || o.value("id").toString().isEmpty())
+    return content;
+  content.id = o.value("id").toString().left(256);
+  content.name = o.value("name").toString().left(256);
+  return content;
+}
+} // namespace
 QJsonObject Configuration::toJson() const
 {
   QJsonArray saved;
@@ -96,6 +142,8 @@ QJsonObject Configuration::toJson() const
     // Only when set: presets without a Program scene save as before.
     if (!p.program.sourceUuid.isEmpty())
       preset.insert("program", QJsonObject{{"sourceUuid", p.program.sourceUuid}, {"sourceName", p.program.sourceName}});
+    writeContent(preset, "title", p.title);
+    writeContent(preset, "timer", p.timer);
     saved.append(preset);
   }
   QJsonObject result{{"version", 1}, {"routes", writeRoutes(routes)}, {"presets", saved},
@@ -121,10 +169,12 @@ Configuration Configuration::fromJson(const QJsonObject &object)
     if (name.isEmpty() || names.contains(name))
       continue;
     names.insert(name);
-    Preset preset{name, readRoutes(o.value("routes")), {}};
+    Preset preset{name, readRoutes(o.value("routes")), {}, {}, {}};
     const auto program = o.value("program").toObject();
     preset.program.sourceUuid = program.value("sourceUuid").toString();
     preset.program.sourceName = program.value("sourceName").toString().left(256);
+    preset.title = readContent(o.value("title"));
+    preset.timer = readContent(o.value("timer"));
     result.presets.append(preset);
   }
   result.mappings = mappingsFromJson(object.value("mappings"));
@@ -218,7 +268,48 @@ CanvasPlacement Canvas::placement(const QString &displayId) const
   result.rect = member->rect.translated(-whole.topLeft());
   result.fit = fit;
   result.area = member->area;
+  if (blend) {
+    result.blend = blendEdges(members, int(member - members.begin()));
+    result.blendGamma = blendGamma;
+  }
   return result;
+}
+QMargins blendEdges(const QVector<CanvasMember> &members, int index)
+{
+  QMargins edges;
+  if (index < 0 || index >= members.size())
+    return edges;
+  const QRect m = members[index].rect;
+  for (int i = 0; i < members.size(); ++i) {
+    const QRect n = members[i].rect;
+    const QRect overlap = m.intersected(n);
+    if (i == index || overlap.isEmpty() || overlap == m)
+      continue;
+    // Beside it: the overlap runs along most of the shared edge.
+    const bool across = overlap.height() * 2 >= std::min(m.height(), n.height());
+    const bool along = overlap.width() * 2 >= std::min(m.width(), n.width());
+    if (across && overlap.width() < m.width()) {
+      if (n.left() > m.left())
+        edges.setRight(std::max(edges.right(), overlap.width()));
+      else if (n.right() < m.right())
+        edges.setLeft(std::max(edges.left(), overlap.width()));
+    }
+    if (along && overlap.height() < m.height()) {
+      if (n.top() > m.top())
+        edges.setBottom(std::max(edges.bottom(), overlap.height()));
+      else if (n.bottom() < m.bottom())
+        edges.setTop(std::max(edges.top(), overlap.height()));
+    }
+  }
+  return edges;
+}
+double blendWeight(double t, double gamma)
+{
+  // Paul Bourke's blend: an S curve, symmetric, so that f(t) + f(1 - t) = 1 in light.
+  t = std::clamp(t, 0.0, 1.0);
+  constexpr double power = 2.0;
+  const double light = t < 0.5 ? 0.5 * std::pow(2.0 * t, power) : 1.0 - 0.5 * std::pow(2.0 * (1.0 - t), power);
+  return std::pow(light, 1.0 / std::clamp(gamma, minBlendGamma, maxBlendGamma));
 }
 QString wideRoute(const QString &wideSceneId)
 {
@@ -508,7 +599,12 @@ QJsonArray canvasesToJson(const QVector<Canvas> &canvases)
         member.insert("area", QJsonArray{m.area.x(), m.area.y(), m.area.width(), m.area.height()});
       members.append(member);
     }
-    result.append(QJsonObject{{"id", c.id}, {"name", c.name}, {"fit", c.fit}, {"members", members}});
+    QJsonObject canvas{{"id", c.id}, {"name", c.name}, {"fit", c.fit}, {"members", members}};
+    if (c.blend) { // Only when set: canvases saved before stay as they were.
+      canvas.insert("blend", true);
+      canvas.insert("blendGamma", c.blendGamma);
+    }
+    result.append(canvas);
   }
   return result;
 }
@@ -528,6 +624,9 @@ QVector<Canvas> canvasesFromJson(const QJsonValue &value)
     const auto fit = o.value("fit").toString();
     if (fit == QStringLiteral("fill") || fit == QStringLiteral("stretch"))
       c.fit = fit;
+    c.blend = o.value("blend").toBool(false);
+    if (const double gamma = o.value("blendGamma").toDouble(2.2); gamma >= minBlendGamma && gamma <= maxBlendGamma)
+      c.blendGamma = gamma;
     for (const auto &memberEntry : o.value("members").toArray()) {
       const auto m = memberEntry.toObject();
       const auto id = m.value("displayId").toString();

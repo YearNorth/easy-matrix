@@ -51,6 +51,7 @@ while IFS= read -r f; do
     src/canvas-editor.*) add canvas mapping; windows=1 ;;
     src/wide-scene-editor.*) add wide; windows=1 ;;
     src/multiview-editor.*) add multiview; windows=1 ;;
+    src/suite-link.hpp|src/obs-suite-link.*) add suite; windows=1 ;;
     src/monitor/*) add multiview; metal=1; windows=1 ;;
     src/about.hpp) add panel; windows=1 ;;
     # Windows only.

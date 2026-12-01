@@ -19,6 +19,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QSpinBox;
+class QDoubleSpinBox;
 namespace matrix {
 // The canvas drawn small: members as coloured rectangles, moved with the mouse or the arrows.
 class CanvasView final : public QWidget {
@@ -118,6 +119,9 @@ private:
   QCheckBox *areaOn_;
   QSpinBox *areaX_, *areaY_, *areaWidth_, *areaHeight_;
   QVector<QPushButton *> arrangeButtons_;
+  QSpinBox *overlap_;          // How far each output overlaps the previous one when arranged.
+  QCheckBox *blend_;
+  QDoubleSpinBox *blendGamma_;
   QLabel *size_;
   QCheckBox *identify_;
 };

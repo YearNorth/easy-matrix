@@ -27,6 +27,52 @@ bool captureDue(unsigned long long frame, unsigned long long last, unsigned divi
   return frame < last || frame - last >= std::max(1u, divisor);
 }
 
+void drawCapturedTexture(gs_texture_t *texture, gs_color_space space, int x, int y, int width, int height)
+{
+  // As render_item_texture: the technique for the source's colour space in the current one.
+  const gs_color_space current = gs_get_color_space();
+  const char *technique = "Draw";
+  float multiplier = 1.0f;
+  switch (space) {
+  case GS_CS_SRGB:
+  case GS_CS_SRGB_16F:
+    if (current == GS_CS_709_SCRGB) {
+      technique = "DrawMultiply";
+      multiplier = obs_get_video_sdr_white_level() / 80.0f;
+    }
+    break;
+  case GS_CS_709_EXTENDED:
+    if (current == GS_CS_SRGB || current == GS_CS_SRGB_16F)
+      technique = "DrawTonemap";
+    else if (current == GS_CS_709_SCRGB) {
+      technique = "DrawMultiply";
+      multiplier = obs_get_video_sdr_white_level() / 80.0f;
+    }
+    break;
+  case GS_CS_709_SCRGB:
+    if (current == GS_CS_SRGB || current == GS_CS_SRGB_16F) {
+      technique = "DrawMultiplyTonemap";
+      multiplier = 80.0f / obs_get_video_sdr_white_level();
+    } else if (current == GS_CS_709_EXTENDED) {
+      technique = "DrawMultiply";
+      multiplier = 80.0f / obs_get_video_sdr_white_level();
+    }
+    break;
+  }
+  gs_effect_t *effect = obs_get_base_effect(OBS_EFFECT_DEFAULT);
+  if (gs_eparam_t *param = gs_effect_get_param_by_name(effect, "multiplier"))
+    gs_effect_set_float(param, multiplier);
+  gs_blend_state_push();
+  // The texture holds premultiplied colour, as a scene item's in normal blending.
+  gs_blend_function_separate(GS_BLEND_ONE, GS_BLEND_INVSRCALPHA, GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
+  gs_matrix_push();
+  gs_matrix_translate3f(float(x), float(y), 0.0f);
+  while (gs_effect_loop(effect, technique))
+    obs_source_draw(texture, 0, 0, uint32_t(width), uint32_t(height), false);
+  gs_matrix_pop();
+  gs_blend_state_pop();
+}
+
 SourceCapture::SourceCapture(obs_source_t *source) : source_(obs_source_get_ref(source)) {}
 
 void SourceCapture::release()
@@ -116,48 +162,7 @@ bool SourceCapture::draw(unsigned divisor, unsigned maxHeight, int x, int y, int
   if (!texture)
     return false;
 
-  // As render_item_texture: the technique for the source's colour space in the current one.
-  const gs_color_space current = gs_get_color_space();
-  const char *technique = "Draw";
-  float multiplier = 1.0f;
-  switch (space_) {
-  case GS_CS_SRGB:
-  case GS_CS_SRGB_16F:
-    if (current == GS_CS_709_SCRGB) {
-      technique = "DrawMultiply";
-      multiplier = obs_get_video_sdr_white_level() / 80.0f;
-    }
-    break;
-  case GS_CS_709_EXTENDED:
-    if (current == GS_CS_SRGB || current == GS_CS_SRGB_16F)
-      technique = "DrawTonemap";
-    else if (current == GS_CS_709_SCRGB) {
-      technique = "DrawMultiply";
-      multiplier = obs_get_video_sdr_white_level() / 80.0f;
-    }
-    break;
-  case GS_CS_709_SCRGB:
-    if (current == GS_CS_SRGB || current == GS_CS_SRGB_16F) {
-      technique = "DrawMultiplyTonemap";
-      multiplier = 80.0f / obs_get_video_sdr_white_level();
-    } else if (current == GS_CS_709_EXTENDED) {
-      technique = "DrawMultiply";
-      multiplier = 80.0f / obs_get_video_sdr_white_level();
-    }
-    break;
-  }
-  gs_effect_t *effect = obs_get_base_effect(OBS_EFFECT_DEFAULT);
-  if (gs_eparam_t *param = gs_effect_get_param_by_name(effect, "multiplier"))
-    gs_effect_set_float(param, multiplier);
-  gs_blend_state_push();
-  // The texture holds premultiplied colour, as a scene item's in normal blending.
-  gs_blend_function_separate(GS_BLEND_ONE, GS_BLEND_INVSRCALPHA, GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
-  gs_matrix_push();
-  gs_matrix_translate3f(float(x), float(y), 0.0f);
-  while (gs_effect_loop(effect, technique))
-    obs_source_draw(texture, 0, 0, uint32_t(width), uint32_t(height), false);
-  gs_matrix_pop();
-  gs_blend_state_pop();
+  drawCapturedTexture(texture, space_, x, y, width, height);
   return true;
 }
 

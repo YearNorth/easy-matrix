@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 YearNorth
 cmake_minimum_required(VERSION 3.24)
-project(easy-matrix VERSION 2.1.1 LANGUAGES CXX)
+project(easy-matrix VERSION 2.2.0 LANGUAGES CXX)
 # The newest OBS release this plugin has been verified on. Update it after testing a new one.
 set(EASY_MATRIX_TESTED_OBS "33.0.1")
 
@@ -87,6 +87,7 @@ add_library(matrix-panel STATIC
   src/canvas-editor.cpp src/canvas-editor.hpp
   src/wide-scene-editor.cpp src/wide-scene-editor.hpp
   src/multiview-editor.cpp src/multiview-editor.hpp
+  src/suite-link.hpp
   src/video-engine.hpp)
 target_link_libraries(matrix-panel PUBLIC matrix-config matrix-text Qt6::Widgets)
 target_compile_definitions(matrix-panel PUBLIC QT_NO_KEYWORDS
@@ -98,6 +99,7 @@ target_include_directories(matrix-load PUBLIC src)
 add_library(matrix-ui STATIC
   src/obs-surface.cpp
   src/obs-render.hpp src/obs-video-engine.cpp src/obs-video-engine.hpp
+  src/obs-suite-link.cpp src/obs-suite-link.hpp
   # The multiviewer's indicators, from the MultiMonitor plugin.
   src/monitor/audio-meter.cpp src/monitor/audio-meter.hpp
   src/monitor/gpu-usage.cpp src/monitor/gpu-usage.hpp
@@ -219,5 +221,32 @@ if(EASY_MATRIX_BUILD_HARNESS)
   if(APPLE)
     set_target_properties(matrix-harness PROPERTIES BUILD_RPATH "${OBS_APP_PATH}/Contents/Frameworks"
       MACOSX_BUNDLE_GUI_IDENTIFIER "it.easymatrix.lab" MACOSX_BUNDLE_BUNDLE_NAME "EasyMatrix Lab")
+  endif()
+  # The lab's "suite" section: QuickOverlay's and TimeManager's own controllers and interface
+  # (obs/integration.cpp), built from their sources, so the presets talk to the real plugins'
+  # code through OBS's proc handler. Their panels need OBS's frontend, which the lab has not.
+  set(EASY_MATRIX_SUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../YearNorth" CACHE PATH "Folder with QuickOverlay and TimeManager")
+  set(_qo "${EASY_MATRIX_SUITE_DIR}/QuickOverlay/src")
+  set(_tm "${EASY_MATRIX_SUITE_DIR}/TimeManager/src")
+  if(APPLE AND EXISTS "${_qo}/obs/integration.cpp" AND EXISTS "${_tm}/obs/integration.cpp")
+    find_package(Qt6 6.11 REQUIRED COMPONENTS CorePrivate)
+    # One library each: both have model/integration.hpp and obs/integration.hpp.
+    add_library(lab-quick-overlay STATIC
+      ${_qo}/model/project.cpp ${_qo}/model/csv.cpp ${_qo}/model/channel-state.cpp ${_qo}/model/sources.cpp
+      ${_qo}/model/integration.cpp ${_qo}/net/http-get.cpp
+      ${_qo}/controller/overlay-controller.cpp ${_qo}/controller/overlay-controller.hpp ${_qo}/obs/integration.cpp)
+    target_include_directories(lab-quick-overlay PRIVATE ${_qo})
+    target_link_libraries(lab-quick-overlay PUBLIC Qt6::Core Qt6::CorePrivate OBS::libobs OBS::obs-frontend-api curl)
+    add_library(lab-time-manager STATIC
+      ${_tm}/model/timer.cpp ${_tm}/model/integration.cpp ${_tm}/obs/board.cpp
+      ${_tm}/controller/timer-controller.cpp ${_tm}/controller/timer-controller.hpp ${_tm}/obs/integration.cpp)
+    target_include_directories(lab-time-manager PRIVATE ${_tm})
+    target_link_libraries(lab-time-manager PUBLIC Qt6::Core OBS::libobs)
+    foreach(_peer lab-quick-overlay lab-time-manager)
+      target_compile_definitions(${_peer} PRIVATE QT_NO_KEYWORDS)
+    endforeach()
+    target_link_libraries(matrix-harness PRIVATE lab-quick-overlay lab-time-manager)
+    target_include_directories(matrix-harness PRIVATE "${EASY_MATRIX_SUITE_DIR}" ${_qo} ${_tm})
+    target_compile_definitions(matrix-harness PRIVATE EASY_MATRIX_LAB_SUITE)
   endif()
 endif()

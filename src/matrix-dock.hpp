@@ -25,7 +25,9 @@ class MatrixDock final : public QWidget {
 public:
   explicit MatrixDock(MatrixController *controller, QWidget *parent = nullptr);
   // These ask for confirmation when something would be lost.
-  void requestSavePreset(const QString &name);
+  void requestSavePreset(const QString &name, const PresetContent &title = {}, const PresetContent &timer = {});
+  // A preset's title and timer, changed after saving: right click on it in the list.
+  void showPresetMenu(const QString &name, const QPoint &globalPosition);
   void requestDeleteSelectedPreset();
   void requestRemoveOutput(const QString &displayId);
   void requestOutputSettings(const QString &displayId);

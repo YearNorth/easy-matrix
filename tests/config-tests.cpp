@@ -286,6 +286,70 @@ int main(int argc, char **argv)
               "An active area takes the same part of the picture into fewer pixels of the output");
     }
     {
+      // A preset's title and timer (plan, 5.6): ticked or not, stored only when ticked, by id.
+      Configuration show;
+      Preset intervento{QStringLiteral("Intervento 1"), {}, {}};
+      intervento.title = {QStringLiteral("row-7"), QStringLiteral("Luca Verdi")};
+      Preset plain{QStringLiteral("Pausa"), {}, {}};
+      show.presets = {intervento, plain};
+      const auto json = QJsonDocument(show.toJson()).toJson();
+      const auto back = Configuration::fromJson(QJsonDocument::fromJson(json).object());
+      require(back.presets.size() == 2 && back.presets[0].title == intervento.title && !back.presets[0].timer.isSet() &&
+              !back.presets[1].title.isSet() && !back.presets[1].timer.isSet(),
+              "A preset keeps its ticked title by id; nothing ticked by default");
+      require(!QJsonDocument(Configuration{{}, {plain}}.toJson()).toJson().contains("\"title\""),
+              "A preset with nothing ticked saves as before");
+      // As the first build saved them: "show" with an id reads as ticked, "clear" as nothing.
+      QJsonObject older = show.toJson();
+      QJsonArray list = older.value("presets").toArray();
+      QJsonObject first = list[0].toObject();
+      first.insert("title", QJsonObject{{"action", "show"}, {"id", "row-9"}, {"name", "Anna Neri"}});
+      first.insert("timer", QJsonObject{{"action", "clear"}});
+      list[0] = first;
+      older.insert("presets", list);
+      const auto read = Configuration::fromJson(older).presets[0];
+      require(read.title.id == QStringLiteral("row-9") && read.title.name == QStringLiteral("Anna Neri") && !read.timer.isSet(),
+              "The first build's presets read: a title shown stays ticked, a take-off is nothing ticked");
+    }
+    {
+      // Edge blending: zones from the overlaps, saved only when on, and a curve whose two sides
+      // add up to one in light.
+      Canvas pair;
+      pair.id = QStringLiteral("canvas:1");
+      pair.name = QStringLiteral("Proiettori");
+      pair.members = {{"p:1", QRect(0, 0, 1920, 1080)}, {"p:2", QRect(1620, 0, 1920, 1080)}};
+      require(blendEdges(pair.members, 0) == QMargins(0, 0, 300, 0) && blendEdges(pair.members, 1) == QMargins(300, 0, 0, 0),
+              "Side by side with 300 px of overlap: the left one fades on its right, the right one on its left");
+      require(pair.placement("p:1").blend.isNull() && !QJsonDocument(canvasesToJson({pair})).toJson().contains("blend"),
+              "Without blending on, no zones and nothing saved");
+      pair.blend = true;
+      pair.blendGamma = 1.8;
+      const auto blended = canvasesFromJson(canvasesToJson({pair}));
+      require(blended.size() == 1 && blended[0].blend && std::abs(blended[0].blendGamma - 1.8) < 1e-9 &&
+              blended[0].placement("p:2").blend == QMargins(300, 0, 0, 0) && blended[0].placement("p:2").blendGamma == 1.8,
+              "Blending and its gamma are saved, and reach each output's placement");
+      QJsonArray odd = canvasesToJson({pair});
+      auto oddCanvas = odd[0].toObject();
+      oddCanvas.insert("blendGamma", 9.0);
+      odd[0] = oddCanvas;
+      require(std::abs(canvasesFromJson(odd)[0].blendGamma - 2.2) < 1e-9, "A gamma out of range goes back to 2.2");
+      // Two by two: each fades only towards the ones beside it, not the corner one.
+      const QVector<CanvasMember> grid{{"a", QRect(0, 0, 1000, 600)}, {"b", QRect(900, 0, 1000, 600)},
+                                       {"c", QRect(0, 520, 1000, 600)}, {"d", QRect(900, 520, 1000, 600)}};
+      require(blendEdges(grid, 0) == QMargins(0, 0, 100, 80) && blendEdges(grid, 3) == QMargins(100, 80, 0, 0) &&
+              blendEdges(grid, 1) == QMargins(100, 0, 0, 80), "In a grid each output fades towards the ones beside it");
+      require(blendEdges({{"a", QRect(0, 0, 1000, 600)}, {"b", QRect(1000, 0, 1000, 600)}}, 0).isNull(),
+              "Outputs that only touch have nothing to blend");
+      bool even = true;
+      for (double t = 0.0; t <= 1.0; t += 0.05) {
+        const double gamma = 2.2;
+        const double light = std::pow(blendWeight(t, gamma), gamma) + std::pow(blendWeight(1.0 - t, gamma), gamma);
+        even = even && std::abs(light - 1.0) < 1e-9;
+      }
+      require(even && blendWeight(0.0, 2.2) == 0.0 && blendWeight(1.0, 2.2) == 1.0,
+              "Across a zone the two projectors' light adds up to one, from nothing at the outer edge");
+    }
+    {
       // Wide scenes: saved with the show, only when there are some.
       Configuration plain;
       require(!plain.toJson().contains("wideScenes"), "A show without wide scenes saves as before");

@@ -287,6 +287,7 @@ EngineFeatures CanvasVideoEngine::features() const
   f.streams = true;
   f.testPatterns = false;
   f.wideScenes = false;
+  f.freeze = false;
   f.host = QStringLiteral("EasyMatrix");
   return f;
 }

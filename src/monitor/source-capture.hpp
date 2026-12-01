@@ -25,6 +25,10 @@ CaptureSize captureSize(unsigned width, unsigned height, unsigned maxHeight);
 // divisor frames (1: every frame). last is the frame it was last made on; has: one exists.
 bool captureDue(unsigned long long frame, unsigned long long last, unsigned divisor, bool has);
 
+// Graphics thread: draws a captured texture, of that colour space, in width x height at x, y,
+// with the technique the current colour space needs, as OBS draws a scene item's texture.
+void drawCapturedTexture(gs_texture_t *texture, gs_color_space space, int x, int y, int width, int height);
+
 class SourceCapture {
 public:
   explicit SourceCapture(obs_source_t *source); // Takes its own reference.

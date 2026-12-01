@@ -1,10 +1,15 @@
 # Changelog
 
-## Non pubblicato
+## 2.2.0 — 1 dicembre 2026
 
+- **Freeze** su ogni uscita: il pulsante col fiocco di neve nella riga la ferma sull'ultima immagine, presa una volta sola. Dietro rotte, preset e TAKE continuano e la sorgente resta attiva; togliendo il freeze va in onda la rotta attuale con la transizione scelta. Su un canvas vale per tutte le sue uscite con un'immagine sola. La riga dice Freeze, il multiview aggiunge «FREEZE». Finisce quando l'uscita si ferma o i canvas cambiano; non si salva.
+- **Blending dei proiettori** nell'editor dei canvas: dove due uscite si sovrappongono ciascuna sfuma verso il proprio bordo (curva a S, con la gamma dei proiettori, 2,2 di default), così insieme sono luminose come una sola. Zone calcolate dalle sovrapposizioni, anche in griglia e con l'area attiva; nuovo campo **Sovrapposizione** per Affiancate, Impilate e Griglia. Il multiview mostra il canvas senza sfumature, i test pattern non sono sfumati. Salvato con le mappature, solo se acceso.
+- **Titoli e timer nei preset** (piano, 5.6), con QuickOverlay e TimeManager installati: un preset può mandare in onda con il suo TAKE anche un titolo e un timer, scelti per codice stabile. Si spuntano nella finestra «Salva preset» (spenti all'inizio) e si cambiano con il tasto destro sul preset (un titolo, un timer, oppure Nessuno); senza niente spuntato non va in onda niente. In Preview il richiamo li prepara nei due plugin e il TAKE di EasyMatrix li manda in onda con le uscite, ognuno con la sua transizione e la durata di OBS; solo ciò che il preset ha preparato. In Diretta subito. Nell'elenco dei preset due piccole icone (sottopancia e cronometro), con i nomi nel suggerimento; arancioni se mancano. Tramite l'interfaccia dei due plugin (versione 1, proc handler di OBS).
+- Menu **Opzioni** più leggibile: si apre con **Nella matrice**, e per ogni riga la spunta vuol dire «nella matrice», senza spunta «esclusa». **Program OBS** (prima «Colonna Program») e poi, dopo una linea, gli schermi: ora spuntati quando sono nella matrice, il contrario di prima; gli schermi di regia sono quelli senza spunta. Le scelte salvate non cambiano.
 - **In onda è rosso**, come nel multiview e in QuickOverlay e TimeManager: crosspoint in onda, bordo del preset in onda, striscia e pallino delle uscite in onda. Un'uscita in errore resta rossa con il segnale di avviso.
 - **Editor dei canvas, delle scene custom e del multiview** come quelli di QuickOverlay: le modifiche vanno subito in onda; in fondo **Annulla le modifiche** rimette tutto com'era all'apertura e **Chiudi** le tiene (anche Esc e la chiusura della finestra). I due pulsanti restano della loro larghezza, a destra.
 - Spazi uniformi nel pannello (6 px tra i controlli) e nei dialoghi (margini 10 px, 8 tra i blocchi); intestazioni della matrice come quelle della Scaletta; play e occhio disegnati come in TimeManager. Il pulsante con il focus non cambia più aspetto con il tema di OBS.
+- Laboratorio: nuove sezioni `freeze` e `suite` (quest'ultima con il codice vero di QuickOverlay e TimeManager, compilato accanto a EasyMatrix); il controllo degli schermi di regia aspetta la finestra del multiview invece di un solo intervallo, che su Metal a volte non bastava.
 
 ## 2.1.1 — 30 novembre 2026
 

@@ -76,6 +76,7 @@ struct EngineFeatures {
   bool streams = false;      // Outputs the engine sends on the network (NDI), ids "ndi:N".
   bool testPatterns = true;  // Test patterns and identification on the outputs.
   bool wideScenes = true;    // Scenes as large as a canvas, made of layers.
+  bool freeze = true;        // An output's picture held still.
   QString host = QStringLiteral("OBS"); // Where inputs live, as messages name it.
 };
 // A wide scene as the engine builds it: route is its wideRoute(), size its canvas's.
@@ -129,6 +130,15 @@ public:
   // The wide scenes (features().wideScenes): built, updated in place, or let go when absent.
   virtual void setWideScenes(const QVector<WideSceneSpec> &) {}
 
+  // Freeze (features().freeze): the picture the channel shows now, held still under that key (an
+  // output's id, or its canvas's), and shown by frozenRoute(key). False if it cannot be held.
+  virtual bool freeze(VideoChannel &, const QString & /*key*/) { return false; }
+  // Shows that picture instead of the route, drawn directly; behind, the route stays on air
+  // (active, its videos playing) for when the picture goes.
+  virtual void showFrozen(VideoChannel &, const QString & /*key*/, const Assignment & /*behind*/, bool /*live*/,
+                          const OutputMapping &) {}
+  // The engine lets the picture go; a transition still leaving it keeps it until its end.
+  virtual void releaseFreeze(const QString &) {}
   // Transitions. Names are the ones offered to the user.
   virtual QStringList transitionNames() const = 0;
   // The host's Program transition, the one chosen in OBS: what Follow Program uses. Empty without one.

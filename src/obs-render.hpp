@@ -17,6 +17,12 @@ namespace matrix {
 // A private source showing what OBS has on Program, so that a transition can use it.
 constexpr const char *programSourceId = "easy_matrix_program";
 void registerProgramSource();
+// A private source holding still one picture of another: Freeze. It renders from (a source, a
+// transition, the Program source) once, at its first frame, into a texture of width x height,
+// then draws only that texture. Null from, or a picture that cannot be rendered: black.
+constexpr const char *freezeSourceId = "easy_matrix_freeze";
+void registerFreezeSource();
+obs_source_t *createFreeze(obs_source_t *from, uint32_t width, uint32_t height); // New reference.
 // Immutable snapshots keep OBS sources alive for the entire render callback.
 // Replacement never holds a UI mutex while invoking libobs.
 struct RenderFrame {

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 YearNorth
 #include "render-surface.hpp"
 #include "obs-render.hpp"
+#include "monitor/source-capture.hpp"
 #include <QPlatformSurfaceEvent>
 #include <QScreen>
 #include <QTimer>
@@ -97,6 +98,193 @@ void registerProgramSource()
   info.video_render = [](void *, gs_effect_t *) { obs_render_main_texture(); };
   obs_register_source(&info);
 }
+namespace {
+struct FreezeSource {
+  obs_weak_source_t *from = nullptr; // Until the picture is taken: then let go.
+  uint32_t width = 0, height = 0;
+  gs_texrender_t *texrender = nullptr;
+  gs_color_space space = GS_CS_SRGB;
+  bool taken = false; // Graphics thread only.
+};
+// Graphics thread, at the first frame that draws it: one picture of what from shows now.
+void takePicture(FreezeSource &f)
+{
+  f.taken = true;
+  obs_source_t *from = f.from ? obs_weak_source_get_source(f.from) : nullptr;
+  if (!from || obs_source_removed(from) || !f.width || !f.height) {
+    obs_source_release(from);
+    return;
+  }
+  const gs_color_space current = gs_get_color_space();
+  f.space = obs_source_get_color_space(from, 1, &current);
+  f.texrender = gs_texrender_create(gs_get_format_from_space(f.space), GS_ZS_NONE);
+  if (f.texrender) {
+    gs_viewport_push();
+    gs_projection_push();
+    gs_matrix_push();
+    gs_matrix_identity();
+    gs_blend_state_push();
+    gs_reset_blend_state();
+    if (gs_texrender_begin_with_color_space(f.texrender, f.width, f.height, f.space)) {
+      vec4 clear;
+      vec4_zero(&clear);
+      gs_clear(GS_CLEAR_COLOR, &clear, 0.0f, 0);
+      gs_ortho(0.0f, float(f.width), 0.0f, float(f.height), -100.0f, 100.0f);
+      obs_source_video_render(from);
+      gs_texrender_end(f.texrender);
+    }
+    gs_blend_state_pop();
+    gs_matrix_pop();
+    gs_projection_pop();
+    gs_viewport_pop();
+  }
+  // Still referenced by its output, its transition or OBS: this is never the last reference.
+  obs_source_release(from);
+}
+} // namespace
+void registerFreezeSource()
+{
+  static bool done = false;
+  if (done)
+    return;
+  done = true;
+  obs_source_info info{};
+  info.id = freezeSourceId;
+  info.type = OBS_SOURCE_TYPE_INPUT;
+  info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CUSTOM_DRAW | OBS_SOURCE_SRGB | OBS_SOURCE_CAP_DISABLED;
+  info.get_name = [](void *) { return "EasyMatrix Freeze"; };
+  info.create = [](obs_data_t *, obs_source_t *) -> void * { return new FreezeSource; };
+  info.destroy = [](void *data) {
+    auto *f = static_cast<FreezeSource *>(data);
+    if (f->texrender) {
+      obs_enter_graphics();
+      gs_texrender_destroy(f->texrender);
+      obs_leave_graphics();
+    }
+    obs_weak_source_release(f->from);
+    delete f;
+  };
+  info.get_width = [](void *data) { return static_cast<FreezeSource *>(data)->width; };
+  info.get_height = [](void *data) { return static_cast<FreezeSource *>(data)->height; };
+  info.video_render = [](void *data, gs_effect_t *) {
+    auto &f = *static_cast<FreezeSource *>(data);
+    if (!f.taken)
+      takePicture(f);
+    if (gs_texture_t *texture = f.texrender ? gs_texrender_get_texture(f.texrender) : nullptr)
+      drawCapturedTexture(texture, f.space, 0, 0, int(f.width), int(f.height));
+  };
+  obs_register_source(&info);
+}
+obs_source_t *createFreeze(obs_source_t *from, uint32_t width, uint32_t height)
+{
+  registerFreezeSource();
+  obs_source_t *source = obs_source_create_private(freezeSourceId, "EasyMatrix freeze", nullptr);
+  if (auto *f = source ? static_cast<FreezeSource *>(obs_obj_get_data(source)) : nullptr) {
+    // Before anything draws it: it is shown only once returned.
+    f->from = from ? obs_source_get_weak_source(from) : nullptr;
+    f->width = width;
+    f->height = height;
+  }
+  return source;
+}
+namespace {
+// Edge blending: multiplies what is drawn by the fade of each zone, computed per pixel as
+// blendWeight() in matrix-config.cpp does. Compiled from this text: no file to install.
+const char *blendEffect = R"(
+uniform float4x4 ViewProj;
+uniform float2 size;
+uniform float4 edges;
+uniform float gamma;
+struct VertData {
+  float4 pos : POSITION;
+  float2 uv : TEXCOORD0;
+};
+VertData VSDefault(VertData v)
+{
+  VertData o;
+  o.pos = mul(float4(v.pos.xyz, 1.0), ViewProj);
+  o.uv = v.uv;
+  return o;
+}
+float fade(float distance, float width)
+{
+  if (width <= 0.0)
+    return 1.0;
+  float t = saturate(distance / width);
+  float low = 0.5 * pow(2.0 * t, 2.0);
+  float high = 1.0 - 0.5 * pow(2.0 - 2.0 * t, 2.0);
+  return pow(lerp(low, high, step(0.5, t)), 1.0 / gamma);
+}
+float4 PSBlend(VertData v) : TARGET
+{
+  float2 p = v.uv * size;
+  float w = fade(p.x, edges.x) * fade(size.x - p.x, edges.y) * fade(p.y, edges.z) * fade(size.y - p.y, edges.w);
+  return float4(w, w, w, 1.0);
+}
+technique Draw
+{
+  pass
+  {
+    vertex_shader = VSDefault(v);
+    pixel_shader = PSBlend(v);
+  }
+}
+)";
+gs_effect_t *blendShader()
+{
+  static gs_effect_t *effect = nullptr;
+  static bool tried = false;
+  if (!tried) {
+    tried = true;
+    char *errors = nullptr;
+    effect = gs_effect_create(blendEffect, "easy-matrix-blend.effect", &errors);
+    if (!effect)
+      blog(LOG_WARNING, "[EasyMatrix] Edge blending unavailable: %s", errors ? errors : "unknown error");
+    bfree(errors);
+  }
+  return effect;
+}
+// Over a canvas output's picture, in the output's pixels: its part of the canvas fills the
+// active area (or the whole output), so the zones scale with it.
+void drawBlend(const CanvasPlacement &canvas, int x, int y, int width, int height)
+{
+  if (canvas.blend.isNull() || canvas.rect.isEmpty())
+    return;
+  const QRect area = canvas.area.isEmpty() ? QRect(0, 0, width, height) : canvas.area.intersected(QRect(0, 0, width, height));
+  gs_effect_t *effect = area.isEmpty() ? nullptr : blendShader();
+  if (!effect)
+    return;
+  const float toX = float(area.width()) / float(canvas.rect.width());
+  const float toY = float(area.height()) / float(canvas.rect.height());
+  vec2 size;
+  vec2_set(&size, float(area.width()), float(area.height()));
+  vec4 edges;
+  vec4_set(&edges, float(canvas.blend.left()) * toX, float(canvas.blend.right()) * toX, float(canvas.blend.top()) * toY,
+           float(canvas.blend.bottom()) * toY);
+  gs_effect_set_vec2(gs_effect_get_param_by_name(effect, "size"), &size);
+  gs_effect_set_vec4(gs_effect_get_param_by_name(effect, "edges"), &edges);
+  // A framebuffer that blends in linear light (sRGB, as on Metal) decodes the signal first: the
+  // fade is then the light's, with only what the projector's gamma adds beyond sRGB's 2.2.
+  const float gamma = float(canvas.blendGamma) / (gs_framebuffer_srgb_enabled() ? 2.2f : 1.0f);
+  gs_effect_set_float(gs_effect_get_param_by_name(effect, "gamma"), gamma);
+  gs_viewport_push();
+  gs_projection_push();
+  gs_matrix_push();
+  gs_matrix_identity();
+  gs_blend_state_push();
+  gs_enable_blending(true);
+  // Multiply: what is there times the fade; its alpha stays.
+  gs_blend_function_separate(GS_BLEND_ZERO, GS_BLEND_SRCCOLOR, GS_BLEND_ZERO, GS_BLEND_ONE);
+  gs_set_viewport(x + area.x(), y + area.y(), area.width(), area.height());
+  gs_ortho(0.0f, float(area.width()), 0.0f, float(area.height()), -100.0f, 100.0f);
+  while (gs_effect_loop(effect, "Draw"))
+    gs_draw_sprite(nullptr, 0, uint32_t(area.width()), uint32_t(area.height()));
+  gs_blend_state_pop();
+  gs_matrix_pop();
+  gs_projection_pop();
+  gs_viewport_pop();
+}
+} // namespace
 void drawFrame(const RenderFrame &frame, const OutputMapping &mapping, int x, int y, int width, int height)
 {
   if (!frame.live || frame.black)
@@ -146,6 +334,8 @@ void drawFrame(const RenderFrame &frame, const OutputMapping &mapping, int x, in
   gs_matrix_pop();
   gs_projection_pop();
   gs_viewport_pop();
+  if (mapping.canvas.active())
+    drawBlend(mapping.canvas, x, y, width, height);
 }
 
 RenderSurface::RenderSurface(std::shared_ptr<RenderBus> bus, QWidget *parent, Qt::WindowFlags flags)

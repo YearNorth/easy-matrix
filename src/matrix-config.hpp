@@ -18,12 +18,37 @@ struct Assignment {
   QString sourceName;
   bool black = false;
 };
+// A title of QuickOverlay or a timer of TimeManager that goes on air with the preset's TAKE
+// (plan, 5.6). Ticked or not: nothing ticked, nothing goes on air. It points to the item by its
+// stable id, never copies it.
+struct PresetContent {
+  QString id;   // The item's stable id in its plugin; empty: not ticked.
+  QString name; // Its name when ticked, to say what is missing.
+  bool isSet() const { return !id.isEmpty(); }
+  bool operator==(const PresetContent &o) const { return id == o.id && name == o.name; }
+};
+// The suite's other plugins as the presets see them: QuickOverlay's titles, TimeManager's timers.
+enum class SuiteContent { Title, Timer };
+struct SuiteItem {
+  QString id;   // Stable: it stays when the item is renamed or moved.
+  QString name; // What the plugin's panel shows.
+};
+struct SuiteState {
+  bool present = false; // The plugin is loaded and speaks the interface (version 1 or later).
+  QVector<SuiteItem> items;
+  QString ready, onAir; // Item ids; empty: none.
+  const SuiteItem *item(const QString &id) const;
+};
+// The plugin's state, from the JSON its *_state call returns (docs/INTEGRATION.md of each plugin).
+SuiteState suiteStateFromJson(SuiteContent kind, const QByteArray &json);
 struct Preset {
   QString name;
   QVector<Assignment> routes;
   // The OBS Program scene saved with the preset (sourceUuid, sourceName), from the Program
   // column. Empty sourceUuid: the preset leaves Program alone.
   Assignment program;
+  PresetContent title; // QuickOverlay.
+  PresetContent timer; // TimeManager.
 };
 // The largest texture side the GPU backends accept. Beyond it Metal aborts the process.
 constexpr int maxSurfacePixels = 16384;
@@ -34,8 +59,15 @@ struct CanvasPlacement {
   QRect rect;                          // This output, inside the canvas.
   QString fit = QStringLiteral("fit"); // "fit", "fill" or "stretch": the source on the whole canvas.
   QRect area;                          // Where on the output its part goes, in output pixels. Empty: all of it.
+  // Edge blending: how far in from each edge of rect the picture fades out, in canvas pixels,
+  // where a neighbour overlaps it. Null: no blending.
+  QMargins blend;
+  double blendGamma = 2.2;
   bool active() const { return !canvas.isEmpty() && !rect.isEmpty(); }
-  bool operator==(const CanvasPlacement &o) const { return canvas == o.canvas && rect == o.rect && fit == o.fit && area == o.area; }
+  bool operator==(const CanvasPlacement &o) const
+  {
+    return canvas == o.canvas && rect == o.rect && fit == o.fit && area == o.area && blend == o.blend && blendGamma == o.blendGamma;
+  }
 };
 // How one output places its image, for LED walls and video processors. It belongs to the
 // installation, not to the show, so presets do not change it. All values are in pixels.
@@ -66,6 +98,10 @@ struct Canvas {
   QString name;
   QString fit = QStringLiteral("fit"); // "fit", "fill" or "stretch".
   QVector<CanvasMember> members;       // The first one leads: the others follow its route.
+  // Edge blending, for projectors: where outputs overlap, each fades out across the overlap,
+  // so that the two together are as bright as one. gamma: the projectors' own, 1 to 3.
+  bool blend = false;
+  double blendGamma = 2.2;
   QRect bounds() const;
   CanvasPlacement placement(const QString &displayId) const; // Inactive if not a member.
   bool contains(const QString &displayId) const;
@@ -112,6 +148,15 @@ QVector<OutputMapping> mappingsFromJson(const QJsonValue &value);
 MappedView computeView(const OutputMapping &mapping, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight);
 // An output's part of a canvas: what of the source it shows, and where on the output. Parts of
 // neighbouring members meet exactly, with no gap and no overlap.
+// The blending zones of members[index]: on each side, how far a neighbour overlaps it, in canvas
+// pixels. A neighbour counts on a side when it overlaps that edge and covers at least half of
+// it the other way: in a grid the corner neighbours add nothing, the ones beside it do.
+QMargins blendEdges(const QVector<CanvasMember> &members, int index);
+constexpr double minBlendGamma = 1.0;
+constexpr double maxBlendGamma = 3.0;
+// The share of light a projector gives across a blending zone, 0 at its outer edge, 1 inside:
+// two of them, crossing, add up to one in light. The signal is that, corrected by gamma.
+double blendWeight(double t, double gamma);
 MappedView computeCanvasView(const CanvasPlacement &placement, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight);
 // The multiviewer's layouts, from the MultiMonitor plugin: presets of cells on a grid. Without
 // an active preset the multiviewer lays itself out (outputs, canvases, OBS's Program).
@@ -227,6 +272,10 @@ inline bool isStreamOutput(const QString &displayId) { return displayId.startsWi
 inline bool isAddedOutput(const QString &displayId) { return isWindowOutput(displayId) || isStreamOutput(displayId); }
 // Route value meaning "show whatever OBS has on Program", transitions included.
 inline QString programRoute() { return QStringLiteral("program"); }
+// Route value for an output's or a canvas's frozen picture (key: the output's id, or the
+// canvas's). Never saved: only what an output shows while frozen.
+inline QString frozenRoute(const QString &key) { return QStringLiteral("easy-matrix-frozen:") + key; }
+inline bool isFrozenRoute(const QString &route) { return route.startsWith(QStringLiteral("easy-matrix-frozen:")); }
 // A click on an already selected crosspoint keeps the route selected.
 void selectSource(Assignment &route, const QString &uuid, const QString &name);
 bool isSelected(const Assignment &route, const QString &uuid);

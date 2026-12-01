@@ -4,6 +4,16 @@
 #include "matrix-controller.hpp"
 #include "obs-video-engine.hpp"
 #include "matrix-dock.hpp"
+#ifdef EASY_MATRIX_LAB_SUITE
+// The suite's other plugins, their own controllers and interface (see CMakeLists.txt).
+#include "QuickOverlay/src/controller/overlay-controller.hpp"
+#include "QuickOverlay/src/obs/integration.hpp"
+#include "TimeManager/src/controller/timer-controller.hpp"
+#include "TimeManager/src/obs/integration.hpp"
+#include "obs-suite-link.hpp"
+// Their texts come from their module in OBS; here the key is enough.
+extern "C" const char *obs_module_text(const char *lookup) { return lookup; }
+#endif
 #include "text.hpp"
 #include "canvas-editor.hpp"
 #include "multiview-editor.hpp"
@@ -22,6 +32,7 @@
 #include <QJsonDocument>
 #include <QKeyEvent>
 #include <QJsonObject>
+#include <QDoubleSpinBox>
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QLabel>
@@ -724,7 +735,7 @@ int main(int argc, char **argv)
   // files changed. The setup, the collection changes, Preview/TAKE and the cleanup always run:
   // later sections stand on them. Without --only, everything runs.
   static const QStringList sections{"panel",    "presets", "screens",   "floating", "mapping", "labels",     "patterns",
-                                    "canvas",   "multiview", "wide",    "program",  "transitions"};
+                                    "canvas",   "multiview", "wide",    "program",  "transitions", "freeze", "suite"};
   QStringList only;
   if (const int at = app.arguments().indexOf("--only"); at >= 0 && at + 1 < app.arguments().size())
     only = app.arguments()[at + 1].split(QLatin1Char(','), Qt::SkipEmptyParts);
@@ -1436,17 +1447,25 @@ int main(int argc, char **argv)
         int rowsShown = 0;
         for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
           rowsShown += row->property("displayId").toString().isEmpty() ? 0 : 1;
+        // Options: one rule, ticked = in the matrix, under a heading the plugin draws.
         bool offered = false;
+        bool headed = false;
         QTimer::singleShot(200, [&] {
           for (auto *menu : QApplication::topLevelWidgets())
             if (auto *m = qobject_cast<QMenu *>(menu); m && m->isVisible()) {
               for (auto *action : m->actions())
-                if (action->objectName() == QStringLiteral("controlScreen:") + id && action->isCheckable() && !action->isChecked())
+                if (action->objectName() == QStringLiteral("controlScreen:") + id && action->isCheckable() && action->isChecked())
                   offered = true;
+              auto *heading = m->findChild<QLabel *>(QStringLiteral("optionsHeading"));
+              headed = heading && heading->text() == QStringLiteral("Nella matrice") && heading->isVisible() &&
+                m->actions().value(0) && m->actions().value(0)->objectName().isEmpty();
+              if (const int at = app.arguments().indexOf(QStringLiteral("--save-patterns")); at >= 0 && at + 1 < app.arguments().size())
+                m->grab().toImage().save(QDir(app.arguments()[at + 1]).filePath(QStringLiteral("options-menu.png")));
               m->close();
             }
         });
         dock->findChild<QPushButton *>(QStringLiteral("options"))->click();
+        check(headed, "The Options menu opens with the heading «Nella matrice»: ticked rows are in it");
         controller->setControlScreen(id, true); // From the controller: the panel asks first when an output runs.
         settle();
         bool rowGone = true;
@@ -1459,11 +1478,14 @@ int main(int argc, char **argv)
         check(listShrinks, "The outputs list loses the control-room screen's row, with no empty line left");
         controller->start(id);
         controller->openMultiview();
-        settle();
+        // Its window may take a few frames to show on Metal: wait for it, rather than one settle().
         std::shared_ptr<const matrix::MultiviewLayout> shown;
-        for (auto *w : QApplication::topLevelWidgets())
-          if (auto *view = qobject_cast<matrix::Multiview *>(w); view && view->isVisible())
-            shown = view->tiles();
+        for (int tries = 0; tries < 20 && !shown; ++tries) {
+          settle();
+          for (auto *w : QApplication::topLevelWidgets())
+            if (auto *view = qobject_cast<matrix::Multiview *>(w); view && view->isVisible())
+              shown = view->tiles();
+        }
         const bool notTiled = shown && std::none_of(shown->cells.begin(), shown->cells.end(),
           [&](const matrix::MultiviewCell &cell) { return cell.program == obsChannel(out).bus; });
         controller->closeMultiview();
@@ -1769,7 +1791,7 @@ int main(int argc, char **argv)
         check(!controller->hasTestPatterns() && !controller->output(added), "Test patterns off, the extra window gone");
         }
         // Shared canvas: two windows showing one picture, one column in the matrix.
-        if (runs("canvas") || runs("multiview") || runs("wide")) {
+        if (runs("canvas") || runs("multiview") || runs("wide") || runs("freeze")) {
           const auto before = controller->outputs();
           controller->addWindowOutput();
           controller->addWindowOutput();
@@ -1831,6 +1853,74 @@ int main(int argc, char **argv)
           const auto isBlack = [](QRgb p) { return qRed(p) < 10 && qGreen(p) < 10 && qBlue(p) < 10; };
           check(isBlack(left.pixel(100, 180)) && isBlue(left.pixel(500, 180)) && isBlue(right.pixel(100, 180)) && isBlack(right.pixel(500, 180)) &&
             isBlue(left.pixel(639, 180)) && isBlue(right.pixel(0, 180)), "Fit: the picture runs across the seam, black bars at the far ends");
+          if (runs("freeze")) {
+            // Freeze: the whole canvas holds one picture, taken once, while the route changes behind.
+            const QString keepTransition = controller->transitionName();
+            const int keepDuration = controller->transitionDuration();
+            controller->setTransition(QStringLiteral("Dissolvenza"), 600);
+            QPushButton *freezeButton = nullptr;
+            for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
+              if (row->property("displayId").toString() == follow)
+                freezeButton = row->findChild<QPushButton *>(QStringLiteral("freeze"));
+            check(freezeButton && freezeButton->isEnabled() && !freezeButton->isChecked() &&
+              freezeButton->toolTip().contains(QStringLiteral("LED wall")),
+              "Each output row has a Freeze button; on a canvas it freezes the canvas");
+            freezeButton->click(); // From a follower: the whole canvas.
+            settle();
+            const auto shows = [&](matrix::Output *o) {
+              const auto f = std::atomic_load(&obsChannel(o).bus->frame);
+              return f && f->source ? QString::fromUtf8(obs_source_get_id(f->source)) : QString();
+            };
+            check(controller->isFrozen(lead) && controller->isFrozen(follow) && freezeButton->isChecked() &&
+              shows(leadOut) == QLatin1String(matrix::freezeSourceId) && shows(followOut) == QLatin1String(matrix::freezeSourceId) &&
+              std::atomic_load(&obsChannel(leadOut).bus->frame)->source == std::atomic_load(&obsChannel(followOut).bus->frame)->source,
+              "Freeze: both outputs of the canvas show one still picture");
+            const QImage frozenLeft = renderBus(*obsChannel(leadOut).bus, 640, 360);
+            const QImage frozenRight = renderBus(*obsChannel(followOut).bus, 640, 360);
+            controller->route(lead, redSource); // Behind the picture.
+            settle();
+            const QImage stillLeft = renderBus(*obsChannel(leadOut).bus, 640, 360);
+            const QImage stillRight = renderBus(*obsChannel(followOut).bus, 640, 360);
+            check(leadOut->assignment.sourceUuid == redSource && !leadOut->taking &&
+              isBlack(stillLeft.pixel(100, 180)) && isBlue(stillLeft.pixel(500, 180)) && isBlue(stillRight.pixel(100, 180)) &&
+              isBlack(stillRight.pixel(500, 180)) && isBlue(stillLeft.pixel(639, 180)) && isBlue(stillRight.pixel(0, 180)) &&
+              stillLeft.pixel(500, 180) == frozenLeft.pixel(500, 180) && stillRight.pixel(100, 180) == frozenRight.pixel(100, 180),
+              "While frozen a new route goes on air behind: the picture stays still, the wall in one piece");
+            check(obs_source_active(sources[2]), "Behind the freeze the route on air is active: its videos go on");
+            check(freezeButton->parentWidget()->property("stateText").toString() == QStringLiteral("Freeze"),
+              "The row says Freeze, in the warning colour, as a test pattern");
+            controller->setFrozen(lead, false);
+            check(!controller->isFrozen(follow) && leadOut->taking && followOut->taking,
+              "Releasing the freeze goes to the route on air through the transition");
+            pause(250);
+            const QImage half = renderBus(*obsChannel(leadOut).bus, 640, 360);
+            const QRgb mid = half.pixel(500, 180);
+            check(qRed(mid) > 40 && qBlue(mid) > 40, "Half-way the still picture fades into the route on air");
+            pause(900);
+            const QImage after = renderBus(*obsChannel(followOut).bus, 640, 360);
+            check(!leadOut->taking && qRed(after.pixel(100, 180)) > 150 && qRed(after.pixel(100, 180)) > qBlue(after.pixel(100, 180)) + 80 && !freezeButton->isChecked(),
+              "Then the route on air alone, and the button is off");
+            // Stopping every output of a frozen canvas ends the freeze; one still running keeps it.
+            controller->setFrozen(lead, true);
+            controller->stop(follow);
+            check(controller->isFrozen(lead), "One output of the canvas stopped: the freeze holds on the other");
+            controller->stop(lead);
+            check(!controller->isFrozen(lead) && !controller->canFreeze(lead), "All stopped: no freeze, and none to start");
+            controller->start(lead);
+            controller->start(follow);
+            settle();
+            // A single output freezes alone, and the canvas editor ending the canvas ends its freeze.
+            controller->setFrozen(lead, true);
+            auto none = controller->canvases();
+            controller->setCanvases({});
+            check(!controller->isFrozen(lead) && shows(leadOut) != QLatin1String(matrix::freezeSourceId),
+              "Changing the canvases ends their freeze");
+            controller->setCanvases(none);
+            settle();
+            controller->route(lead, blue);
+            controller->setTransition(keepTransition, keepDuration);
+            settle();
+          }
           {
             // An active area on the right output, as a LED processor using part of its input:
             // its part of the canvas goes into the top left quarter, the rest stays black.
@@ -1843,6 +1933,33 @@ int main(int argc, char **argv)
               "A canvas output's active area: its part of the picture goes there, the rest of the output is black");
             withArea[0].members[1].area = QRect();
             controller->setCanvases(withArea);
+          }
+          if (runs("canvas")) {
+            // Edge blending: the two windows overlap by 160 px, as two projectors would. In the
+            // overlap each fades out towards its own edge; elsewhere the picture is untouched.
+            auto projectors = controller->canvases();
+            projectors[0].members[1].rect = QRect(480, 0, 640, 360);
+            controller->setCanvases(projectors);
+            const QImage plainLeft = renderBus(*obsChannel(leadOut).bus, 640, 360);
+            projectors[0].blend = true;
+            controller->setCanvases(projectors);
+            const QImage left = renderBus(*obsChannel(leadOut).bus, 640, 360);
+            const QImage right = renderBus(*obsChannel(followOut).bus, 640, 360);
+            const double full = qBlue(plainLeft.pixel(560, 180));
+            const double expected = full * matrix::blendWeight(0.5, 2.2);
+            const auto within = [](double value, double wanted) { return std::abs(value - wanted) <= 8.0; };
+            check(std::atomic_load(&obsChannel(leadOut).bus->frame)->mapping.canvas.blend == QMargins(0, 0, 160, 0) &&
+              std::atomic_load(&obsChannel(followOut).bus->frame)->mapping.canvas.blend == QMargins(160, 0, 0, 0),
+              "Blending: each output fades where the other overlaps it");
+            const bool fades = left.pixel(400, 180) == plainLeft.pixel(400, 180) && within(qBlue(left.pixel(560, 180)), expected) &&
+              qBlue(left.pixel(638, 180)) < 12 && within(qBlue(right.pixel(80, 180)), expected) && qBlue(right.pixel(1, 180)) < 12 &&
+              qBlue(right.pixel(300, 180)) > full - 8;
+            if (!fades) // The values, to tell a wrong curve from a wrong place.
+              std::cerr << "Blending values: full=" << full << " expected=" << expected << " l400=" << std::hex << left.pixel(400, 180) << "/" << plainLeft.pixel(400, 180) << " l560=" << left.pixel(560, 180) << " l638=" << left.pixel(638, 180) << " r80=" << right.pixel(80, 180) << " r1=" << right.pixel(1, 180) << " r300=" << right.pixel(300, 180) << std::dec << std::endl;
+            check(fades, "Drawn: untouched outside the overlap, half-way across it the gamma-corrected half, nothing at the edges");
+            projectors[0].blend = false;
+            projectors[0].members[1].rect = QRect(640, 0, 640, 360);
+            controller->setCanvases(projectors);
           }
           controller->toggleBlack(follow);
           check(leadOut->assignment.black && followOut->assignment.black, "Black goes to the whole canvas");
@@ -2340,6 +2457,7 @@ int main(int argc, char **argv)
           auto *canvasButton = dock->findChild<QPushButton *>(QStringLiteral("canvases"));
           bool seen = false;
           bool identified = false;
+          bool overlapped = false;
           QTimer::singleShot(300, [&] {
             auto *editor = qobject_cast<matrix::CanvasEditor *>(QApplication::activeModalWidget());
             if (!editor)
@@ -2353,10 +2471,25 @@ int main(int argc, char **argv)
             keep(editor->grab().toImage(), "canvas-editor.png");
             editor->findChild<QPushButton *>(QStringLiteral("canvasColumn"))->click();
             seen = ticked == 2 && controller->canvases().value(0).members.value(1).rect == QRect(0, 360, 640, 360);
+            // Projectors: arranged with an overlap, then blended, live.
+            editor->findChild<QSpinBox *>(QStringLiteral("canvasOverlap"))->setValue(160);
+            editor->findChild<QPushButton *>(QStringLiteral("canvasRow"))->click();
+            auto *blendBox = editor->findChild<QCheckBox *>(QStringLiteral("canvasBlend"));
+            auto *gammaBox = editor->findChild<QDoubleSpinBox *>(QStringLiteral("canvasBlendGamma"));
+            const bool gammaOffBefore = gammaBox && !gammaBox->isEnabled();
+            blendBox->setChecked(true);
+            gammaBox->setValue(2.0);
+            const auto blended = controller->canvases().value(0);
+            overlapped = blended.members.value(1).rect == QRect(480, 0, 640, 360) && blended.blend && std::abs(blended.blendGamma - 2.0) < 1e-9 &&
+              gammaOffBefore && gammaBox->isEnabled() &&
+              std::atomic_load(&obsChannel(followOut).bus->frame)->mapping.canvas.blend == QMargins(160, 0, 0, 0);
+            keep(editor->grab().toImage(), "canvas-editor-blend.png");
             editor->revert(); // Undo changes, then Close.
             editor->accept();
           });
           dock->showCanvasEditor();
+          check(overlapped, "In the editor outputs are arranged with an overlap and blended, live");
+          check(!controller->canvases().value(0).blend, "Cancel takes the blending back too");
           check(canvasButton->isChecked() && seen && identified, "The editor shows the canvas, identifies its outputs and arranges them live");
           check(controller->canvases().value(0).members.value(1).rect == QRect(640, 0, 640, 360) &&
             leadOut->pattern == matrix::TestPattern::None, "Undo changes puts the canvas back, Close the patterns");
@@ -2593,6 +2726,211 @@ int main(int argc, char **argv)
       controller->route(id, red);
       controller->discardPending();
       check(!tk->pending && tk->assignment.sourceUuid == blue, "Scarta forgets what was prepared and leaves the air alone");
+#ifdef EASY_MATRIX_LAB_SUITE
+      if (runs("suite")) {
+        // The plan's 5.6: a preset prepares a QuickOverlay title and a TimeManager timer, one TAKE
+        // puts them on air with the outputs. Their real controllers, behind their real interface.
+        auto *overlay = new quickoverlay::OverlayController;
+        quickoverlay::Project overlayProject = quickoverlay::Project::defaults();
+        quickoverlay::RundownItem luca;
+        luca.id = QStringLiteral("row-luca");
+        luca.label = QStringLiteral("Luca Verdi");
+        luca.templateId = overlayProject.templates.first().id;
+        luca.channelId = overlayProject.channels.first().id;
+        luca.themeId = overlayProject.activeThemeId;
+        quickoverlay::RundownItem anna = luca;
+        anna.id = QStringLiteral("row-anna");
+        anna.label = QStringLiteral("Anna Neri");
+        overlayProject.rundown = {luca, anna};
+        overlay->loadProject(overlayProject);
+        quickoverlay::integration::install(overlay);
+        auto *timers = new timemanager::TimerController;
+        timemanager::Project timerProject = timemanager::Project::defaults();
+        const QString otherTimer = timerProject.timers.first().id;
+        timemanager::Timer talk;
+        talk.id = QStringLiteral("timer-talk");
+        talk.name = QStringLiteral("Intervento");
+        talk.styleId = timerProject.styles.first().id;
+        timerProject.timers.append(talk);
+        timers->loadProject(timerProject);
+        timemanager::integration::install(timers);
+        controller->setSuiteLink(new matrix::ObsSuiteLink);
+        using matrix::PresetContent;
+        using matrix::SuiteContent;
+        const auto titles = controller->suiteState(SuiteContent::Title);
+        const auto clocks = controller->suiteState(SuiteContent::Timer);
+        check(titles.present && titles.items.size() == 2 && titles.item(QStringLiteral("row-luca")) &&
+          titles.item(QStringLiteral("row-luca"))->name == QStringLiteral("Luca Verdi") && clocks.present &&
+          clocks.item(QStringLiteral("timer-talk")) && clocks.item(QStringLiteral("timer-talk"))->name == QStringLiteral("Intervento"),
+          "Suite: QuickOverlay's titles and TimeManager's timers, by stable id, through OBS's proc handler");
+        const auto onAirTitle = [&] { return overlay->channel().onAirItem(); };
+        const auto onAirTimer = [&] { return timers->project().onAirId; };
+        const auto presetNamed = [&](const QString &name) -> const matrix::Preset * {
+          for (const auto &p : controller->presets())
+            if (p.name == name)
+              return &p;
+          return nullptr;
+        };
+        // Saving: the title and the timer ready now are offered, off at first.
+        overlay->prepareItem(QStringLiteral("row-luca"));
+        timers->prepareTimer(QStringLiteral("timer-talk"));
+        controller->setTakeMode(true);
+        bool offered = false;
+        QTimer::singleShot(200, [&] {
+          auto *ask = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+          auto *name = ask ? ask->findChild<QLineEdit *>(QStringLiteral("presetName")) : nullptr;
+          auto *title = ask ? ask->findChild<QCheckBox *>(QStringLiteral("presetTitle")) : nullptr;
+          auto *timer = ask ? ask->findChild<QCheckBox *>(QStringLiteral("presetTimer")) : nullptr;
+          offered = name && title && timer && !title->isChecked() && !timer->isChecked() &&
+            title->text().contains(QStringLiteral("Luca Verdi")) && timer->text().contains(QStringLiteral("Intervento"));
+          if (name && title && timer) {
+            name->setText(QStringLiteral("Intervento 1"));
+            title->setChecked(true);
+            timer->setChecked(true);
+          }
+          if (ask)
+            ask->accept();
+        });
+        dock->findChild<QPushButton *>(QStringLiteral("savePreset"))->click();
+        check(offered, "Saving a preset offers the title and the timer ready now, off at first");
+        const auto *intervento = presetNamed(QStringLiteral("Intervento 1"));
+        check(intervento && intervento->title.id == QStringLiteral("row-luca") &&
+          intervento->timer.id == QStringLiteral("timer-talk") && intervento->timer.name == QStringLiteral("Intervento"),
+          "The preset keeps them by id");
+        // Elsewhere in the two plugins, then the recall in Preview: prepared, nothing on air.
+        overlay->prepareItem(QStringLiteral("row-anna"));
+        timers->prepareTimer(otherTimer);
+        controller->recallPreset(QStringLiteral("Intervento 1"));
+        check(overlay->channel().readyItem() == QStringLiteral("row-luca") && timers->project().selectedId == QStringLiteral("timer-talk") &&
+          onAirTitle().isEmpty() && onAirTimer().isEmpty() && controller->hasPendingTake(),
+          "Recalled in Preview: the title and the timer are ready in their plugins, nothing on air");
+        // The operator prepares another title by hand: the TAKE still puts the preset's on air.
+        overlay->prepareItem(QStringLiteral("row-anna"));
+        controller->take();
+        const auto *running = timers->project().find(QStringLiteral("timer-talk"));
+        check(onAirTitle() == QStringLiteral("row-luca") && onAirTimer() == QStringLiteral("timer-talk") && running && running->running &&
+          !controller->hasPendingTake(),
+          "One TAKE puts the preset's title and timer on air, the timer running; never what was prepared by hand");
+        // A preset with nothing ticked puts nothing on air, and takes nothing off.
+        controller->savePreset(QStringLiteral("Pausa"));
+        controller->recallPreset(QStringLiteral("Pausa"));
+        controller->take();
+        check(onAirTitle() == QStringLiteral("row-luca") && onAirTimer() == QStringLiteral("timer-talk"),
+          "Nothing ticked: the TAKE puts nothing on air and leaves what is there");
+        overlay->clear();
+        timers->clear();
+        // Discarding what was prepared: the next TAKE leaves them alone.
+        controller->recallPreset(QStringLiteral("Intervento 1"));
+        controller->discardPending();
+        controller->take();
+        check(onAirTitle().isEmpty() && onAirTimer().isEmpty() && !controller->hasPendingTake(), "Discarded: the TAKE puts neither on air");
+        // A later recall with nothing ticked drops what an earlier one prepared.
+        controller->savePreset(QStringLiteral("Solo uscite"));
+        controller->recallPreset(QStringLiteral("Intervento 1"));
+        controller->recallPreset(QStringLiteral("Solo uscite"));
+        controller->take();
+        check(onAirTitle().isEmpty() && onAirTimer().isEmpty(), "A later recall with nothing ticked drops what an earlier one prepared: the TAKE puts nothing on air");
+        // Direct: on air at the recall.
+        controller->setTakeMode(false);
+        controller->recallPreset(QStringLiteral("Intervento 1"));
+        check(onAirTitle() == QStringLiteral("row-luca") && onAirTimer() == QStringLiteral("timer-talk"), "In Direct the recall puts them on air at once");
+        overlay->clear();
+        timers->clear();
+        // The list says what each preset brings.
+        settle();
+        QListWidget *presetList = nullptr;
+        for (auto *list : dock->findChildren<QListWidget *>())
+          for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->data(Qt::UserRole + 3).toString() == QStringLiteral("Intervento 1"))
+              presetList = list;
+        const auto itemOf = [&](const QString &name) -> QListWidgetItem * {
+          for (int i = 0; presetList && i < presetList->count(); ++i)
+            if (presetList->item(i)->data(Qt::UserRole + 3).toString() == name)
+              return presetList->item(i);
+          return nullptr;
+        };
+        const auto iconsOf = [&](const QString &name) {
+          auto *item = itemOf(name);
+          return item ? item->data(Qt::UserRole + 9).value<QPixmap>() : QPixmap();
+        };
+        check(itemOf(QStringLiteral("Intervento 1")) && !iconsOf(QStringLiteral("Intervento 1")).isNull() &&
+          iconsOf(QStringLiteral("Intervento 1")).deviceIndependentSize().width() > iconsOf(QStringLiteral("Intervento 1")).deviceIndependentSize().height() * 1.5 &&
+          iconsOf(QStringLiteral("Pausa")).isNull() && !itemOf(QStringLiteral("Intervento 1"))->data(Qt::UserRole + 10).toBool() &&
+          itemOf(QStringLiteral("Intervento 1"))->toolTip().contains(QStringLiteral("Titolo: Luca Verdi")) &&
+          itemOf(QStringLiteral("Intervento 1"))->toolTip().contains(QStringLiteral("Timer: Intervento")),
+          "In the preset list two small icons say a preset brings a title and a timer; the tooltip names them");
+        if (const int at = app.arguments().indexOf(QStringLiteral("--save-patterns")); at >= 0 && at + 1 < app.arguments().size() && presetList)
+        {
+          presetList->grab().toImage().save(QDir(app.arguments()[at + 1]).filePath(QStringLiteral("preset-icons.png")));
+          controller->setPresetLayout(QStringLiteral("grid"));
+          settle();
+          presetList->grab().toImage().save(QDir(app.arguments()[at + 1]).filePath(QStringLiteral("preset-icons-grid.png")));
+          controller->setPresetLayout(QStringLiteral("list"));
+          settle();
+        }
+        // Changed after saving, from the preset's menu: another title.
+        bool menuSeen = false;
+        // The menu may take a few frames to show (Metal): look for it until it is there.
+        int menuTries = 0;
+        std::function<void()> whenMenu;
+        whenMenu = [&] {
+          if (!QApplication::activePopupWidget() && ++menuTries < 40) {
+            QTimer::singleShot(50, whenMenu);
+            return;
+          }
+          auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+          auto *sub = menu ? menu->findChild<QMenu *>(QStringLiteral("presetMenuTitle")) : nullptr;
+          QAction *anne = nullptr, *keep = nullptr;
+          for (auto *a : sub ? sub->actions() : QList<QAction *>()) {
+            if (a->text() == QStringLiteral("Anna Neri"))
+              anne = a;
+            if (a->text() == QStringLiteral("Nessuno"))
+              keep = a;
+          }
+          QAction *luca = nullptr;
+          for (auto *a : sub ? sub->actions() : QList<QAction *>())
+            if (a->text() == QStringLiteral("Luca Verdi"))
+              luca = a;
+          menuSeen = anne && keep && luca && luca->isChecked() && !keep->isChecked();
+          if (anne)
+            anne->trigger();
+          if (menu)
+            menu->close();
+        };
+        QTimer::singleShot(50, whenMenu);
+        dock->showPresetMenu(QStringLiteral("Intervento 1"), QPoint(100, 100));
+        check(menuSeen && presetNamed(QStringLiteral("Intervento 1"))->title.id == QStringLiteral("row-anna"),
+          "The preset's menu lists the titles, the current one ticked, and changes it");
+        // A title gone from the rundown: said, and the recall does nothing with it.
+        overlayProject.rundown = {luca};
+        overlay->loadProject(overlayProject);
+        settle();
+        const QStringList missing = controller->missingContent(QStringLiteral("Intervento 1"));
+        check(missing == QStringList{QStringLiteral("Anna Neri (QuickOverlay)")} && itemOf(QStringLiteral("Intervento 1")) &&
+          itemOf(QStringLiteral("Intervento 1"))->data(Qt::UserRole + 10).toBool(),
+          "A title no longer in the rundown is marked missing, in orange");
+        controller->setTakeMode(true);
+        controller->recallPreset(QStringLiteral("Intervento 1"));
+        controller->take();
+        check(onAirTitle().isEmpty() && onAirTimer() == QStringLiteral("timer-talk"), "A missing title does nothing; the timer still goes on air");
+        // Without the plugins: presets keep what they name, and do nothing with it.
+        timers->clear();
+        controller->setSuiteLink(nullptr);
+        controller->recallPreset(QStringLiteral("Intervento 1"));
+        check(presetNamed(QStringLiteral("Intervento 1"))->timer.id == QStringLiteral("timer-talk") && !controller->hasPendingTake() &&
+          controller->missingContent(QStringLiteral("Intervento 1")).size() == 2,
+          "Without the plugins presets keep their title and timer, and recall only the outputs");
+        controller->discardPending();
+        controller->setTakeMode(false);
+        for (const auto &name : {QStringLiteral("Intervento 1"), QStringLiteral("Pausa"), QStringLiteral("Solo uscite")})
+          controller->deletePreset(name);
+        quickoverlay::integration::uninstall();
+        timemanager::integration::uninstall();
+        delete overlay;
+        delete timers;
+        settle();
+      }
+#endif
       if (runs("program")) {
       // The Program column, against a Program simulated as OBS's: normal, then Studio Mode.
       {
@@ -2605,8 +2943,34 @@ int main(int argc, char **argv)
         settle();
         auto *optionsButton = dock->findChild<QPushButton *>(QStringLiteral("options"));
         check(optionsButton && optionsButton->isVisible() && !controller->programColumn(), "With a Program the Options button is there, the column off");
-        controller->setProgramColumn(true);
+        // In the menu: «Program OBS» under the heading, ticked when it is in the matrix; ticking it adds it.
+        bool listed = false;
+        QTimer::singleShot(200, [&] {
+          for (auto *w : QApplication::topLevelWidgets())
+            if (auto *m = qobject_cast<QMenu *>(w); m && m->isVisible()) {
+              const auto actions = m->actions();
+              int program = -1, separator = -1, screen = -1;
+              for (int i = 0; i < actions.size(); ++i) {
+                if (actions[i]->objectName() == QStringLiteral("programColumn"))
+                  program = i;
+                else if (actions[i]->isSeparator() && separator < 0)
+                  separator = i;
+                else if (actions[i]->objectName().startsWith(QStringLiteral("controlScreen:")) && screen < 0)
+                  screen = i;
+              }
+              listed = program == 1 && separator == 2 && screen == 3 && actions[program]->text() == QStringLiteral("Program OBS") &&
+                actions[program]->isCheckable() && !actions[program]->isChecked();
+              if (const int at = app.arguments().indexOf(QStringLiteral("--save-patterns")); at >= 0 && at + 1 < app.arguments().size())
+                m->grab().toImage().save(QDir(app.arguments()[at + 1]).filePath(QStringLiteral("options-menu-program.png")));
+              if (program >= 0)
+                actions[program]->trigger();
+              m->close();
+            }
+        });
+        optionsButton->click();
         settle();
+        check(listed && controller->programColumn(),
+          "Options: the heading, «Program OBS» unticked while out of the matrix, a line, then the screens; ticking it adds the PGM column");
         int programCol = -1;
         for (int c = 1; c < table->columnCount(); ++c)
           if (table->horizontalHeaderItem(c)->text() == QStringLiteral("PGM"))

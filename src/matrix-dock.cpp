@@ -25,6 +25,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QWidgetAction>
 #include <QMessageBox>
 #include <QScreen>
 #include <QPainter>
@@ -54,6 +55,8 @@ constexpr int Pending = Qt::UserRole + 5;  // Crosspoint prepared for the next T
 constexpr int Prepared = Qt::UserRole + 6; // Preset that the next TAKE puts on air.
 constexpr int Kind = Qt::UserRole + 7;     // "Scena" or "Fonte", drawn in grey before the name.
 constexpr int Unavailable = Qt::UserRole + 8; // A crosspoint that cannot be: a source on Program.
+constexpr int ContentIcons = Qt::UserRole + 9;   // A preset's title and timer icons, drawn after the name.
+constexpr int ContentMissing = Qt::UserRole + 10; // One of them is not in its plugin (any more).
 // The Program column's id among the outputs' display ids.
 const QString programColumnId = QStringLiteral("obs:program");
 // The panel's own look, from the approved draft: a dark blue-grey, with colour kept for state.
@@ -80,9 +83,9 @@ QPushButton:disabled, QToolButton:disabled { color: #6e7180; background: #292a31
 QPushButton:checked, QToolButton:checked { background: #383b45; border-color: #4c7fe0; }
 QPushButton:focus, QToolButton:focus { border-color: #3f424e; } /* OBS's themes mark the focused button: in the suite every button looks the same. */
 QPushButton:checked:focus, QToolButton:checked:focus { border-color: #4c7fe0; }
-QComboBox, QLineEdit, QSpinBox { background: #2d2f37; color: #e9eaf0; border: 1px solid #3f424e; border-radius: 4px; padding: 3px 6px; min-height: 18px; selection-background-color: #4c7fe0; }
-QComboBox:hover, QLineEdit:hover, QSpinBox:hover { border-color: #4b4f5d; }
-QComboBox:focus, QLineEdit:focus, QSpinBox:focus { border-color: #4c7fe0; }
+QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox { background: #2d2f37; color: #e9eaf0; border: 1px solid #3f424e; border-radius: 4px; padding: 3px 6px; min-height: 18px; selection-background-color: #4c7fe0; }
+QComboBox:hover, QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover { border-color: #4b4f5d; }
+QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus { border-color: #4c7fe0; }
 QComboBox::drop-down { border: 0; width: 18px; }
 QComboBox QAbstractItemView { background: #2d2f37; color: #e9eaf0; border: 1px solid #3f424e; selection-background-color: #4c7fe0; outline: 0; }
 QCheckBox { color: #e9eaf0; }
@@ -223,11 +226,21 @@ public:
     p->setFont(font);
     p->setPen(look::text);
     const auto name = index.data(PresetName).toString();
-    if (tiles_)
+    // A small icon for the title and one for the timer it brings: muted, orange when missing.
+    const QPixmap icons = index.data(ContentIcons).value<QPixmap>();
+    const QSizeF iconSize = icons.isNull() ? QSizeF() : icons.deviceIndependentSize();
+    if (tiles_) {
       drawTwoLines(p, tile.adjusted(6, 4, -6, -4), name);
-    else
-      p->drawText(tile.adjusted(10, 0, -10, 0), Qt::AlignLeft | Qt::AlignVCenter,
-                  p->fontMetrics().elidedText(name, Qt::ElideRight, int(tile.width()) - 20));
+      if (!icons.isNull())
+        p->drawPixmap(QPointF(tile.right() - 5 - iconSize.width(), tile.top() + 4), icons);
+    } else {
+      const QRectF room = tile.adjusted(10, 0, -10, 0);
+      const int iconRoom = icons.isNull() ? 0 : int(iconSize.width()) + 8;
+      if (!icons.isNull())
+        p->drawPixmap(QPointF(room.right() - iconSize.width(), room.center().y() - iconSize.height() / 2), icons);
+      p->drawText(room.adjusted(0, 0, -iconRoom, 0), Qt::AlignLeft | Qt::AlignVCenter,
+                  p->fontMetrics().elidedText(name, Qt::ElideRight, int(room.width()) - iconRoom));
+    }
     p->restore();
   }
 private:
@@ -320,6 +333,11 @@ const char *multiview = LINE(R"(<rect x="1.8" y="2.8" width="5.4" height="4.4" r
 const char *layers = LINE(R"(<path d="M8 2.2l6 3.1-6 3.1-6-3.1z"/><path d="M2 8.2l6 3.1 6-3.1M2 11l6 3.1 6-3.1"/>)");
 const char *options = LINE(R"(<path d="M2.5 4.5h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.6"/><circle cx="10.5" cy="11.5" r="1.6"/>)");
 const char *canvas = LINE(R"(<rect x="1.4" y="4" width="6.6" height="8" rx=".8"/><rect x="8" y="4" width="6.6" height="8" rx=".8"/>)");
+// A preset's title: a lower third on a screen. Its timer: a stopwatch.
+const char *title = R"(<g fill="none" stroke="COLOR" stroke-width="1.5" stroke-linejoin="round"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.2"/></g><rect fill="COLOR" x="3.6" y="8.6" width="7.4" height="2.6" rx=".6"/>)";
+const char *timer = LINE(R"(<circle cx="8" cy="9.2" r="5"/><path d="M8 9.2V6.6M6.4 2.2h3.2M12 4.9l1.1-1.1"/>)");
+// Freeze: a snowflake, the picture held still.
+const char *freeze = LINE(R"(<path d="M8 1.8v12.4M2.6 4.9l10.8 6.2M2.6 11.1l10.8-6.2M6.3 2.8L8 4.4l1.7-1.6M6.3 13.2L8 11.6l1.7 1.6"/>)");
 const char *pattern = LINE(R"(<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.2"/><path d="M5.9 2.8v10.4M10.1 2.8v10.4"/>)");
 // Diretta: straight on air. Preview: stops at the bar, goes on with TAKE.
 const char *direct = LINE(R"(<path d="M2 8h11M9.5 4.5L13 8l-3.5 3.5"/>)");
@@ -411,6 +429,10 @@ OutputState outputState(const MatrixController *controller, const Output &o)
   // The audience sees the pattern: as visible in the panel as a warning.
   if (o.pattern != TestPattern::None)
     return {text("State.Test"), QStringLiteral("warn"), icon::pattern, text("State.Test.Why").arg(patternName(o.pattern))};
+  // As visible as a pattern: the audience sees a picture that no longer moves.
+  if (controller->isFrozen(o.assignment.displayId))
+    return {text("State.Frozen"), QStringLiteral("warn"), icon::freeze,
+            text("State.Frozen.Why").arg(o.assignment.black || o.assignment.sourceUuid.isEmpty() ? text("Route.Black") : o.assignment.sourceName)};
   if (o.assignment.black || o.assignment.sourceUuid.isEmpty())
     return {text("Route.Black"), QStringLiteral("live"), nullptr, text("State.Black.Why")};
   if (missing)
@@ -650,6 +672,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   presetRow->addWidget(presets_, 1);
   recall_ = iconButton(icon::play, text("Presets.Recall"), QStringLiteral("▶"));
   auto *save = iconButton(icon::save, text("Presets.Save"), QStringLiteral("S"));
+  save->setObjectName("savePreset");
   remove_ = iconButton(icon::trash, text("Presets.Delete"), QStringLiteral("×"));
   presetRow->addWidget(recall_);
   loadPreview_ = iconButton(icon::eye, text("Presets.LoadPreview.Tip"), QStringLiteral("P"));
@@ -748,6 +771,7 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   gridLayout_->setObjectName("gridLayout");
   presetTools->addStretch();
   auto *saveFromList = iconButton(icon::save, text("Presets.Save"), QStringLiteral("S"));
+  saveFromList->setObjectName("savePresetFromList");
   removeFromList_ = iconButton(icon::trash, text("Presets.Delete"), QStringLiteral("×"));
   loadPreviewFromList_ = iconButton(icon::eye, loadPreview_->toolTip(), QStringLiteral("P"));
   loadPreviewFromList_->setObjectName("loadPreviewFromList");
@@ -762,6 +786,11 @@ MatrixDock::MatrixDock(MatrixController *controller, QWidget *parent)
   presetList_->setResizeMode(QListView::Adjust);
   presetList_->setMovement(QListView::Static);
   presetList_->setToolTip(text("Presets.List.Tip"));
+  presetList_->setContextMenuPolicy(Qt::CustomContextMenu);
+  connect(presetList_, &QWidget::customContextMenuRequested, this, [this](const QPoint &at) {
+    if (auto *item = presetList_->itemAt(at))
+      showPresetMenu(item->data(PresetName).toString(), presetList_->viewport()->mapToGlobal(at));
+  });
   presetLayout->addWidget(presetList_, 1);
   connect(layouts_, &QButtonGroup::buttonClicked, this, [this](QAbstractButton *button) {
     controller_->setPresetLayout(button->property("value").toString());
@@ -1272,8 +1301,21 @@ void MatrixDock::showWideSceneEditor()
 }
 void MatrixDock::showOptionsMenu()
 {
+  // One rule for every row: ticked, it is in the matrix; unticked, it is left out. A heading the
+  // plugin draws, since a menu section's title does not show with every style.
   QMenu menu(this);
   menu.setToolTipsVisible(true);
+  auto *heading = new QLabel(text("Options.InMatrix"));
+  heading->setObjectName("optionsHeading");
+  QFont bold = heading->font();
+  bold.setBold(true);
+  heading->setFont(bold);
+  heading->setStyleSheet(QStringLiteral("color: #a0a3b4; background: transparent; padding: 4px 10px 2px 10px;"));
+  heading->setToolTip(text("Options.InMatrix.Tip"));
+  auto *headingAction = new QWidgetAction(&menu);
+  headingAction->setDefaultWidget(heading);
+  headingAction->setEnabled(false);
+  menu.addAction(headingAction);
   if (controller_->programAvailable()) {
     auto *program = menu.addAction(text("Options.ProgramColumn"));
     program->setObjectName("programColumn");
@@ -1281,10 +1323,10 @@ void MatrixDock::showOptionsMenu()
     program->setChecked(controller_->programColumn());
     program->setToolTip(text("Options.ProgramColumn.Tip"));
     connect(program, &QAction::toggled, controller_, &MatrixController::setProgramColumn);
+    menu.addSeparator();
   }
-  // The control room's screens, ticked by hand: the screen with OBS is pointed out, never chosen
-  // for the operator, since OBS's window can move to another screen at any time.
-  menu.addSection(text("Options.ControlScreens"));
+  // The screens, ticked while in the matrix. The control room's are unticked by hand: the screen
+  // with OBS is pointed out, never chosen for the operator, since OBS's window can move.
   QScreen *obsScreen = window() ? window()->screen() : nullptr;
   for (const auto &o : controller_->outputs()) {
     const auto id = o->assignment.displayId;
@@ -1298,19 +1340,19 @@ void MatrixDock::showOptionsMenu()
     auto *action = menu.addAction(name);
     action->setObjectName(QStringLiteral("controlScreen:") + id);
     action->setCheckable(true);
-    action->setChecked(controller_->isControlScreen(id));
+    action->setChecked(!controller_->isControlScreen(id));
     action->setToolTip(text("Options.ControlScreens.Tip"));
     if (const auto *canvas = controller_->canvasOf(id); canvas && !controller_->isControlScreen(id)) {
       action->setEnabled(false); // On air as part of a canvas: take it out of the canvas first.
       action->setToolTip(text("Canvas.InOther").arg(canvas->name));
     }
-    connect(action, &QAction::toggled, this, [this, id](bool control) {
+    connect(action, &QAction::toggled, this, [this, id](bool inMatrix) {
       const auto *o = controller_->output(id);
-      if (control && o && o->projector &&
+      if (!inMatrix && o && o->projector &&
           !confirm(this, text("Options.ControlScreens"), text("Options.ControlScreens.Running").arg(o->assignment.displayName),
                    text("Options.ControlScreens.Stop")))
         return;
-      controller_->setControlScreen(id, control);
+      controller_->setControlScreen(id, !inMatrix);
     });
   }
   menu.exec(optionsButton_->mapToGlobal(QPoint(0, optionsButton_->height())));
@@ -1369,19 +1411,58 @@ void MatrixDock::loadPresetInPreview()
 }
 void MatrixDock::askPresetName()
 {
-  QInputDialog ask(this);
+  QDialog ask(this);
   ask.setWindowTitle(text("Presets.SaveTitle"));
-  ask.setLabelText(text("Presets.Name"));
-  ask.setTextValue(presets_->currentText());
-  ask.setOkButtonText(text("Common.Ok"));
-  ask.setCancelButtonText(text("Common.Cancel"));
+  auto *layout = new QVBoxLayout(&ask);
+  auto *form = new QFormLayout;
+  auto *name = new QLineEdit(presets_->currentText());
+  name->setObjectName("presetName");
+  name->selectAll();
+  form->addRow(text("Presets.Name"), name);
+  layout->addLayout(form);
+  // As the filters of a LivePremier memory: the title and the timer that are ready now in
+  // QuickOverlay and TimeManager, off at first, there only when the plugin is.
+  struct Offer {
+    SuiteContent kind;
+    QCheckBox *box = nullptr;
+    PresetContent content;
+  };
+  QVector<Offer> offers;
+  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+    const SuiteState state = controller_->suiteState(kind);
+    // What is ready, else what is on air.
+    const QString id = !state.ready.isEmpty() ? state.ready : state.onAir;
+    const SuiteItem *item = state.present ? state.item(id) : nullptr;
+    if (!item)
+      continue;
+    Offer offer{kind, new QCheckBox((kind == SuiteContent::Title ? text("Presets.Save.Title") : text("Presets.Save.Timer")).arg(item->name)),
+                {item->id, item->name}};
+    offer.box->setObjectName(kind == SuiteContent::Title ? "presetTitle" : "presetTimer");
+    offer.box->setToolTip(kind == SuiteContent::Title ? text("Presets.Save.Title.Tip") : text("Presets.Save.Timer.Tip"));
+    layout->addWidget(offer.box);
+    offers.append(offer);
+  }
+  auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+  buttons->button(QDialogButtonBox::Ok)->setText(text("Common.Ok"));
+  buttons->button(QDialogButtonBox::Cancel)->setText(text("Common.Cancel"));
+  connect(buttons, &QDialogButtonBox::accepted, &ask, &QDialog::accept);
+  connect(buttons, &QDialogButtonBox::rejected, &ask, &QDialog::reject);
+  connect(name, &QLineEdit::textChanged, buttons, [buttons](const QString &value) {
+    buttons->button(QDialogButtonBox::Ok)->setEnabled(!value.trimmed().isEmpty());
+  });
+  buttons->button(QDialogButtonBox::Ok)->setEnabled(!name->text().trimmed().isEmpty());
+  layout->addWidget(buttons);
   if (ask.exec() != QDialog::Accepted)
     return;
-  const auto name = ask.textValue().trimmed();
-  if (!name.isEmpty())
-    requestSavePreset(name);
+  PresetContent title, timer;
+  for (const auto &offer : offers)
+    if (offer.box->isChecked())
+      (offer.kind == SuiteContent::Title ? title : timer) = offer.content;
+  const auto chosen = name->text().trimmed();
+  if (!chosen.isEmpty())
+    requestSavePreset(chosen, title, timer);
 }
-void MatrixDock::requestSavePreset(const QString &name)
+void MatrixDock::requestSavePreset(const QString &name, const PresetContent &title, const PresetContent &timer)
 {
   const auto &saved = controller_->presets();
   const bool exists = std::any_of(saved.begin(), saved.end(), [&](const Preset &p) { return p.name == name; });
@@ -1389,8 +1470,60 @@ void MatrixDock::requestSavePreset(const QString &name)
       text("Presets.Overwrite.Text").arg(name),
       text("Presets.Overwrite")))
     return;
-  controller_->savePreset(name);
+  controller_->savePreset(name, title, timer);
   presets_->setCurrentText(name);
+}
+void MatrixDock::showPresetMenu(const QString &name, const QPoint &globalPosition)
+{
+  const Preset *preset = nullptr;
+  for (const auto &p : controller_->presets())
+    if (p.name == name)
+      preset = &p;
+  if (!preset)
+    return;
+  QMenu menu(this);
+  menu.setObjectName("presetMenu");
+  menu.setToolTipsVisible(true);
+  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+    const bool title = kind == SuiteContent::Title;
+    const PresetContent current = title ? preset->title : preset->timer;
+    const SuiteState state = controller_->suiteState(kind);
+    auto *sub = menu.addMenu(title ? text("Presets.Menu.Title") : text("Presets.Menu.Timer"));
+    sub->setObjectName(title ? "presetMenuTitle" : "presetMenuTimer");
+    sub->setToolTipsVisible(true);
+    // Without the plugin only "None" and what the preset names, so nothing is lost by a click.
+    if (!state.present)
+      sub->setToolTip(text("Presets.Content.Absent").arg(title ? QStringLiteral("QuickOverlay") : QStringLiteral("TimeManager")));
+    auto *group = new QActionGroup(sub);
+    const auto choose = [this, name, kind](const PresetContent &content) {
+      for (const auto &p : controller_->presets())
+        if (p.name == name)
+          controller_->setPresetContent(name, kind == SuiteContent::Title ? content : p.title, kind == SuiteContent::Timer ? content : p.timer);
+    };
+    const auto add = [&](const QString &label, const PresetContent &content, bool enabled) {
+      auto *action = sub->addAction(label);
+      action->setCheckable(true);
+      action->setChecked(current.id == content.id); // By id: a renamed title is the same title.
+      action->setEnabled(enabled);
+      group->addAction(action);
+      connect(action, &QAction::triggered, this, [choose, content] { choose(content); });
+      return action;
+    };
+    // Nothing ticked: nothing goes on air. Otherwise one title, or one timer.
+    add(text("Presets.Content.None"), {}, true);
+    sub->addSeparator();
+    bool listed = false;
+    for (const auto &item : state.items) {
+      add(item.name, {item.id, item.name}, true);
+      listed = listed || item.id == current.id;
+    }
+    // Ticked but gone: shown, checked, so it can be seen and replaced.
+    if (current.isSet() && !listed)
+      add(text("Presets.Content.MissingItem").arg(current.name), current, true);
+    if (state.present && state.items.isEmpty())
+      sub->addAction(text("Presets.Content.Empty"))->setEnabled(false);
+  }
+  menu.exec(globalPosition);
 }
 void MatrixDock::requestDeleteSelectedPreset()
 {
@@ -1724,6 +1857,16 @@ void MatrixDock::rebuildOutputs()
     flag->setFixedSize(14, 14);
     flag->hide();
     layout->addWidget(flag);
+    if (controller_->engine()->features().freeze) {
+      auto *freeze = iconButton(icon::freeze, QString(), QStringLiteral("F"));
+      freeze->setObjectName("freeze");
+      freeze->setCheckable(true); // Lit while frozen.
+      layout->addWidget(freeze);
+      connect(freeze, &QPushButton::clicked, this, [this, id](bool checked) {
+        controller_->setFrozen(id, checked);
+        updateRoutes(); // The button follows the controller, which may have refused.
+      });
+    }
     auto *settings = iconButton(icon::gear, text("Output.Settings.Tip").arg(controller_->outputTitle(id)), QStringLiteral("…"));
     settings->setObjectName("outputSettings");
     settings->setCheckable(true); // Lit while the output differs from the default mapping.
@@ -1856,6 +1999,15 @@ void MatrixDock::updateRoutes()
     run->setAccessibleName(runText);
     run->setEnabled(available);
     row->findChild<QPushButton *>("outputSettings")->setChecked(!o->mapping.isDefault());
+    if (auto *freeze = row->findChild<QPushButton *>("freeze")) {
+      const QString id = o->assignment.displayId;
+      const auto *canvas = controller_->canvasOf(id);
+      const QString freezeTip = canvas ? text("Output.Freeze.Canvas.Tip").arg(canvas->name) : text("Output.Freeze.Tip").arg(title);
+      freeze->setChecked(controller_->isFrozen(id));
+      freeze->setEnabled(controller_->isFrozen(id) || controller_->canFreeze(id));
+      freeze->setToolTip(freezeTip);
+      freeze->setAccessibleName(freezeTip);
+    }
   }
   table_->viewport()->update();
   updatePresetMarks();
@@ -1868,11 +2020,43 @@ void MatrixDock::updatePresets()
   const QSignalBlocker listBlocker(presetList_);
   presets_->clear();
   presetList_->clear();
+  // Asked once for every preset: what QuickOverlay and TimeManager have now.
+  const SuiteState titles = controller_->suiteState(SuiteContent::Title);
+  const SuiteState timers = controller_->suiteState(SuiteContent::Timer);
   for (const auto &p : controller_->presets()) {
     presets_->addItem(p.name);
     auto *item = new QListWidgetItem(p.name);
     item->setData(PresetName, p.name);
-    item->setToolTip(p.name);
+    // The title and timer ticked for its TAKE: two small icons; the names in the tooltip.
+    const QStringList missing = controller_->missingContent(p.name);
+    QStringList lines{p.name};
+    QVector<QPixmap> marks;
+    for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+      const PresetContent &c = kind == SuiteContent::Title ? p.title : p.timer;
+      if (!c.isSet())
+        continue;
+      const SuiteState &state = kind == SuiteContent::Title ? titles : timers;
+      const bool gone = !state.present || !state.item(c.id);
+      lines << QStringLiteral("%1: %2").arg(kind == SuiteContent::Title ? text("Presets.Content.Title") : text("Presets.Content.Timer"), c.name);
+      marks << svgPixmap(kind == SuiteContent::Title ? icon::title : icon::timer, gone ? pendingColor : look::muted, 13);
+    }
+    if (!marks.isEmpty()) {
+      // Side by side, 4 points apart, at the screen's resolution.
+      const qreal ratio = marks.first().devicePixelRatio();
+      const QSizeF one = marks.first().deviceIndependentSize();
+      QPixmap both(QSize(int((one.width() * marks.size() + 4 * (marks.size() - 1)) * ratio), int(one.height() * ratio)));
+      both.setDevicePixelRatio(ratio);
+      both.fill(Qt::transparent);
+      QPainter painter(&both);
+      for (int i = 0; i < marks.size(); ++i)
+        painter.drawPixmap(QPointF(i * (one.width() + 4), 0), marks[i]);
+      painter.end();
+      item->setData(ContentIcons, both);
+    }
+    item->setData(ContentMissing, !missing.isEmpty());
+    if (!missing.isEmpty())
+      lines << text("Presets.Content.MissingTip").arg(missing.join(QStringLiteral(", ")));
+    item->setToolTip(lines.join(QStringLiteral("\n")));
     presetList_->addItem(item);
   }
   const int index = presets_->findText(current);

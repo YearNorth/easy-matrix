@@ -51,6 +51,10 @@ public:
   void showPreview(VideoChannel &channel, const Assignment *route) override;
   void clear(VideoChannel &channel, bool live) override;
   void setTestPattern(VideoChannel &channel, TestPattern pattern, int number, const QString &info) override;
+  bool freeze(VideoChannel &channel, const QString &key) override;
+  void showFrozen(VideoChannel &channel, const QString &key, const Assignment &behind, bool live,
+                  const OutputMapping &mapping) override;
+  void releaseFreeze(const QString &key) override;
   void setWideScenes(const QVector<WideSceneSpec> &scenes) override;
   bool hasProgram() const override { return useFrontend_ || labProgram_; }
   QString currentTransitionName() const override;
@@ -120,6 +124,7 @@ private:
   std::vector<obs_source_t *> cueing_; // Owned: videos to pause as soon as they play.
   void releaseCue(ObsChannel &channel, bool resume);
   QHash<QString, obs_source_t *> wide_; // By route: private scenes, owned.
+  QHash<QString, obs_source_t *> frozen_; // By key: frozen pictures, owned.
   obs_source_t *label(const QString &text, int size = 48); // New reference to a cached text source.
   bool known(const QString &uuid) const;
   void watchScene(obs_source_t *scene);

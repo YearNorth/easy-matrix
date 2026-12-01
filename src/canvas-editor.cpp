@@ -133,6 +133,24 @@ void CanvasView::paintEvent(QPaintEvent *)
       p.setBrush(Qt::NoBrush);
       p.drawRect(used);
     }
+    // Blending: where this output fades out, darker towards its edge.
+    if (canvas_.blend) {
+      const int index = int(&m - canvas_.members.constData());
+      const QMargins zone = blendEdges(canvas_.members, index);
+      const auto shade = [&](const QRectF &r, const QPointF &inner, const QPointF &outer) {
+        if (r.isEmpty())
+          return;
+        QLinearGradient g(inner, outer);
+        g.setColorAt(0, QColor(0, 0, 0, 0));
+        g.setColorAt(1, QColor(0, 0, 0, 170));
+        p.fillRect(r, g);
+      };
+      const double s = f.scale;
+      shade(QRectF(box.left(), box.top(), zone.left() * s, box.height()), {box.left() + zone.left() * s, 0}, {box.left(), 0});
+      shade(QRectF(box.right() - zone.right() * s, box.top(), zone.right() * s, box.height()), {box.right() - zone.right() * s, 0}, {box.right(), 0});
+      shade(QRectF(box.left(), box.top(), box.width(), zone.top() * s), {0, box.top() + zone.top() * s}, {0, box.top()});
+      shade(QRectF(box.left(), box.bottom() - zone.bottom() * s, box.width(), zone.bottom() * s), {0, box.bottom() - zone.bottom() * s}, {0, box.bottom()});
+    }
     p.setPen(QColor(0xE9, 0xEA, 0xF0));
     QString label = QStringLiteral("%1\n%2 × %3").arg(titles_.value(m.displayId, m.displayId)).arg(m.rect.width()).arg(m.rect.height());
     if (!m.area.isEmpty())
@@ -422,6 +440,35 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
     arrangeButtons_.append(button);
   }
   panel->addLayout(arrangement);
+  // Projectors overlap: the buttons leave this much of each output over the previous one.
+  auto *overlapRow = new QHBoxLayout;
+  overlapRow->setSpacing(6);
+  auto *overlapLabel = new QLabel(text("Canvas.Overlap"));
+  overlapRow->addWidget(overlapLabel);
+  overlap_ = spin(0, 4096, "canvasOverlap");
+  overlap_->setToolTip(text("Canvas.Overlap.Tip"));
+  overlapLabel->setToolTip(overlap_->toolTip());
+  overlapRow->addWidget(overlap_, 1);
+  panel->addLayout(overlapRow);
+  // Edge blending, from the overlaps.
+  blend_ = new QCheckBox(text("Canvas.Blend"));
+  blend_->setObjectName("canvasBlend");
+  blend_->setToolTip(text("Canvas.Blend.Tip"));
+  blendGamma_ = new QDoubleSpinBox;
+  blendGamma_->setObjectName("canvasBlendGamma");
+  blendGamma_->setRange(minBlendGamma, maxBlendGamma);
+  blendGamma_->setSingleStep(0.1);
+  blendGamma_->setDecimals(1);
+  blendGamma_->setToolTip(text("Canvas.BlendGamma.Tip"));
+  auto *gammaRow = new QHBoxLayout;
+  gammaRow->setSpacing(6);
+  auto *gammaLabel = new QLabel(text("Canvas.BlendGamma"));
+  gammaLabel->setToolTip(blendGamma_->toolTip());
+  gammaRow->addWidget(gammaLabel);
+  gammaRow->addWidget(blendGamma_, 1);
+  panel->addSpacing(4);
+  panel->addWidget(heading(blend_));
+  panel->addLayout(gammaRow);
   fit_ = new QComboBox;
   fit_->setObjectName("canvasFit");
   panel->addSpacing(4);
@@ -553,6 +600,16 @@ CanvasEditor::CanvasEditor(MatrixController *controller, QWidget *parent, const 
     }
   });
   connect(identify_, &QCheckBox::toggled, this, &CanvasEditor::identify);
+  const auto blendEdited = [this] {
+    if (updating_ || !current())
+      return;
+    current()->blend = blend_->isChecked();
+    current()->blendGamma = blendGamma_->value();
+    apply();
+    refresh(); // The view draws the zones from its own copy of the canvas.
+  };
+  connect(blend_, &QCheckBox::toggled, this, blendEdited);
+  connect(blendGamma_, &QDoubleSpinBox::valueChanged, this, blendEdited);
 
   // First the canvas, or the output on its own, that was asked for.
   index_ = 0;
@@ -680,6 +737,11 @@ void CanvasEditor::refresh()
   fit_->setCurrentIndex(std::max(0, fit_->findData(fit)));
   for (auto *button : arrangeButtons_)
     button->setEnabled(c);
+  overlap_->setEnabled(c);
+  blend_->setEnabled(c);
+  blend_->setChecked(c && c->blend);
+  blendGamma_->setValue(c ? c->blendGamma : 2.2);
+  blendGamma_->setEnabled(c && c->blend);
   if (!alone.isEmpty()) {
     // On its own: the output is its whole canvas, not moved, with its own active area.
     Canvas own;
@@ -800,21 +862,23 @@ void CanvasEditor::arrange(int columns)
     cellWidth = std::max(cellWidth, m.rect.width());
     cellHeight = std::max(cellHeight, m.rect.height());
   }
+  // Each over the previous one by the overlap, for projectors; never more than half of it.
+  const auto step = [this](int length) { return std::max(1, length - std::min(overlap_->value(), length / 2)); };
   if (columns == count) { // One row: each next to the previous, whatever its width.
     int x = 0;
     for (auto &m : c->members) {
       m.rect.moveTopLeft({x, 0});
-      x += m.rect.width();
+      x += step(m.rect.width());
     }
   } else if (columns == 1) {
     int y = 0;
     for (auto &m : c->members) {
       m.rect.moveTopLeft({0, y});
-      y += m.rect.height();
+      y += step(m.rect.height());
     }
   } else {
     for (int i = 0; i < count; ++i)
-      c->members[i].rect.moveTopLeft({(i % columns) * cellWidth, (i / columns) * cellHeight});
+      c->members[i].rect.moveTopLeft({(i % columns) * step(cellWidth), (i / columns) * step(cellHeight)});
   }
   apply();
   refresh();

@@ -3,7 +3,7 @@
 Tre livelli, dal più veloce al più completo.
 
 1. **Test unitari** (`ctest`, circa un secondo). Riguardano formato e regole, senza OBS:
-   - `matrix-config`: configurazione, mappature, canvas e area attiva, scene custom, disposizioni del multiview, preset con Program;
+   - `matrix-config`: configurazione, mappature, canvas, area attiva e zone di blending, scene custom, disposizioni del multiview, preset con Program;
    - `matrix-routing`: rotte, Preview/TAKE, preset;
    - `matrix-locale`: stesse chiavi in italiano e in inglese, segnaposto, nessun testo inutilizzato;
    - `matrix-config-stress`: dati casuali e geometria;
@@ -59,13 +59,15 @@ Un nome sbagliato ferma il laboratorio con un errore, invece di farlo passare se
 | `mapping` | mappature salvate, impostazioni dell'uscita, editor dei canvas per un'uscita singola, area attiva disegnata col mouse | ~1 s |
 | `labels` | nomi delle uscite | ~1 s |
 | `patterns` | barre, griglia e identificazione disegnate e rilette, menu | ~2 s |
-| `canvas` | canvas condiviso, adattamento, area attiva di un membro, nero, Preview/TAKE sul canvas, editor, aggancio, salvataggio | ~4 s |
+| `canvas` | canvas condiviso, adattamento, area attiva di un membro, blending disegnato e riletto, nero, Preview/TAKE sul canvas, editor con sovrapposizione e blending, aggancio, salvataggio | ~4 s |
 | `multiview` | riquadro del canvas, PGM di OBS, disposizioni su griglia, editor, indicatori (VU, segnale, Stato del sistema, Orologio), riquadri leggeri, sempre in primo piano, finestra e schermo intero | ~10 s |
 | `wide` | scene custom: costruzione, livelli, editor con proporzioni, 1:1, ritaglio e trascinamento, TAKE verso una scena standard, scene custom nel multiview | ~10 s |
 | `program` | colonna PGM in modalità normale e Studio, coda durante una transizione Studio, preset con Program | ~3 s |
 | `transitions` | transizione dell'utente e impostazioni seguite dalle copie | ~2 s |
+| `suite` | titoli e timer nei preset con il codice vero di QuickOverlay e TimeManager (controller e interfaccia, compilati dalla cartella `../YearNorth`, solo su Mac): stato per codice, finestra «Salva preset», richiamo in Preview, TAKE unico, niente spuntato, Scarta, Diretta, icone e suggerimento nell'elenco, menu del preset, titolo mancante, senza plugin | ~2 s |
+| `freeze` | freeze di un canvas dal pulsante della riga: un'immagine sola per tutte le uscite, rotta che cambia dietro e resta attiva, rilascio con la transizione, fine del freeze quando le uscite si fermano o i canvas cambiano | ~3 s |
 
-Ogni sezione passa anche da sola: le sezioni dipendono solo dalle parti che girano sempre. `canvas` contiene il proprio setup, che serve anche a `multiview` e `wide`, quindi selezionarne una lo fa girare.
+Ogni sezione passa anche da sola: le sezioni dipendono solo dalle parti che girano sempre. `canvas` contiene il proprio setup, che serve anche a `multiview`, `wide` e `freeze`, quindi selezionarne una lo fa girare.
 
 ## Prove facoltative
 
@@ -87,6 +89,7 @@ Questi casi si provano a mano in OBS:
 - **Anteprima dell'editor delle disposizioni:** il laboratorio controlla quali riquadri riceve, non la vede, perché la cattura di Qt non vede la superficie OBS.
 - **GPU:** i valori dello Stato del sistema dipendono dalla macchina; il laboratorio controlla che il pannello ci sia.
 - **Windows:** solo build e controllo della DLL, non l'esecuzione.
+- **QuickOverlay e TimeManager in OBS:** la sezione `suite` usa il loro codice vero ma non i loro pannelli né il disegno in onda; transizioni e durata comuni si vedono in OBS.
 - **Stati dei media ERRORE e FERMO**, Flying Layers, video veri: si provano con le variabili sopra.
 
 ## Quando si aggiunge una funzionalità

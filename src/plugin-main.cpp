@@ -3,6 +3,7 @@
 #include "about.hpp"
 #include "matrix-controller.hpp"
 #include "matrix-dock.hpp"
+#include "obs-suite-link.hpp"
 #include "obs-video-engine.hpp"
 #include "text.hpp"
 #include <QJsonDocument>
@@ -67,6 +68,8 @@ bool obs_module_load(void)
   // The panel speaks the language chosen in OBS; a language EasyMatrix lacks falls back to English.
   matrix::setLanguage(QString::fromUtf8(obs_get_locale()));
   controller = new matrix::MatrixController(new matrix::ObsVideoEngine);
+  // QuickOverlay's titles and TimeManager's timers in the presets, when those plugins are there.
+  controller->setSuiteLink(new matrix::ObsSuiteLink);
   // The show is saved with the OBS scene collection.
   QObject::connect(controller, &matrix::MatrixController::configurationEdited, [] { store.markChanged(); });
   QObject::connect(controller, &matrix::MatrixController::configurationChanged, [] { obs_frontend_save(); });

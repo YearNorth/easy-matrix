@@ -103,6 +103,7 @@ ObsVideoEngine::ObsVideoEngine(bool useFrontend, QObject *parent)
   // As OBS does for its own projectors: an idle computer must not switch the outputs off.
   sleepInhibit_ = os_inhibit_sleep_create("EasyMatrix projector");
   registerProgramSource();
+  registerFreezeSource();
   obs_add_tick_callback(tickTransitions, this);
   probeTimer_.setInterval(100);
   connect(&probeTimer_, &QTimer::timeout, this, &ObsVideoEngine::checkProbes);
@@ -331,6 +332,10 @@ obs_source_t *ObsVideoEngine::sourceFor(const Assignment &route)
 }
 obs_source_t *ObsVideoEngine::sourceByUuid(const QString &uuid)
 {
+  if (isFrozenRoute(uuid) && !shuttingDown_) {
+    auto *still = frozen_.value(uuid.mid(frozenRoute(QString()).size()));
+    return still ? obs_source_get_ref(still) : nullptr;
+  }
   if (uuid.isEmpty() || uuid == programRoute() || shuttingDown_ || !known(uuid))
     return nullptr; // Gone for the user: see listInputs().
   if (auto *wide = wide_.value(uuid))
@@ -535,6 +540,61 @@ void ObsVideoEngine::setTestPattern(VideoChannel &c, TestPattern pattern, int nu
   o.bus->setPattern(pattern, big, line, accent);
   obs_source_release(big);
   obs_source_release(line);
+}
+bool ObsVideoEngine::freeze(VideoChannel &c, const QString &key)
+{
+  if (shuttingDown_)
+    return false;
+  // What the output draws now: its source, its transition (half-way through a TAKE, as seen),
+  // or OBS's Program. Black stays black.
+  const auto frame = std::atomic_load(&channel(c).bus->frame);
+  obs_source_t *from = nullptr;
+  if (frame && !frame->black) {
+    if (frame->program) {
+      if (!programSource_)
+        programSource_ = obs_source_create_private(programSourceId, "EasyMatrix Program", nullptr);
+      from = programSource_;
+    } else if (frame->source && !obs_source_removed(frame->source)) {
+      from = frame->source;
+    }
+  }
+  uint32_t width = from ? obs_source_get_width(from) : 0;
+  uint32_t height = from ? obs_source_get_height(from) : 0;
+  if (from && obs_source_get_type(from) == OBS_SOURCE_TYPE_TRANSITION) {
+    // As drawFrame(): a transition given a size draws in that frame.
+    uint32_t tw = 0, th = 0;
+    obs_transition_get_size(from, &tw, &th);
+    if (tw && th) {
+      width = tw;
+      height = th;
+    }
+  }
+  obs_source_t *still = createFreeze(from, width, height);
+  if (!still)
+    return false;
+  releaseFreeze(key);
+  frozen_.insert(key, still);
+  return true;
+}
+void ObsVideoEngine::showFrozen(VideoChannel &c, const QString &key, const Assignment &behind, bool live,
+                                const OutputMapping &mapping)
+{
+  auto &o = channel(c);
+  o.canvas = mapping.canvas;
+  obs_source_t *still = sourceByUuid(frozenRoute(key));
+  // Drawn directly, never through the output's transition: the picture is taken from it.
+  o.bus->set(still, live, still == nullptr, false, mapping, false);
+  obs_source_release(still);
+  if (!o.taking) {
+    // A TAKE running behind moves what is held at its end, as without a freeze.
+    obs_source_t *onAir = live ? sourceFor(behind) : nullptr;
+    holdActive(o, onAir);
+    obs_source_release(onAir);
+  }
+}
+void ObsVideoEngine::releaseFreeze(const QString &key)
+{
+  obs_source_release(frozen_.take(key));
 }
 QVector<obs_source_t *> ObsVideoEngine::userTransitions() const
 {
@@ -1231,6 +1291,9 @@ void ObsVideoEngine::shutdown()
   forgetInputs();
   forgetTransitions();
   releaseWideScenes();
+  for (auto *still : frozen_)
+    obs_source_release(still);
+  frozen_.clear();
   obs_source_release(programSource_);
   programSource_ = nullptr;
   // The panels' textures, while libobs is still there.
@@ -1472,6 +1535,10 @@ void handleFrontendEvent(MatrixController &controller, obs_frontend_event type)
   case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
     controller.refreshSources();
     controller.refreshTransitions();
+    // QuickOverlay and TimeManager load after EasyMatrix, and change with the collection too:
+    // the presets' titles and timers are looked up again.
+    if (auto *link = controller.suiteLink())
+      Q_EMIT link->changed();
     break;
   case OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED:
     controller.refreshSources();

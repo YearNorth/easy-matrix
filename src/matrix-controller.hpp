@@ -5,12 +5,15 @@
 // VideoEngine. No engine type appears here: the OBS plugin passes an ObsVideoEngine.
 #include "render-surface.hpp"
 #include "routing-model.hpp"
+#include "suite-link.hpp"
 #include "video-engine.hpp"
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QScreen>
 #include <QTimer>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace matrix {
@@ -90,6 +93,12 @@ public:
   void setTestPattern(const QString &displayId, TestPattern pattern);
   void setAllTestPatterns(TestPattern pattern);
   bool hasTestPatterns() const;
+  // Freeze (engine()->features().freeze): the output keeps showing its last picture, a canvas
+  // all of it at once. Behind it routes, presets and TAKEs go on; the release shows what is on
+  // air, through the TAKE's transition. Only while the output runs; never saved.
+  bool isFrozen(const QString &displayId) const { return frozen_.contains(freezeKey(displayId)); }
+  bool canFreeze(const QString &displayId) const;
+  void setFrozen(const QString &displayId, bool frozen);
   bool hasRunningProjectors() const; // Windows, and network outputs that are sending.
   bool hasPendingRestart() const;
   // True when the current routes are what this preset would recall.
@@ -110,7 +119,7 @@ public:
   // Preview/TAKE. In direct mode a click goes on air at once, as before.
   bool takeMode() const { return model_.takeMode(); }
   void setTakeMode(bool enabled);
-  bool hasPendingTake() const { return model_.hasPending() || !programPending_.isEmpty(); }
+  bool hasPendingTake() const { return model_.hasPending() || !programPending_.isEmpty() || pendingTitle_ || pendingTimer_; }
   float takeProgress() const; // 0 to 1 while a TAKE runs, otherwise -1.
   void take();
   const QString &transitionName() const { return model_.transitionName(); }
@@ -178,8 +187,19 @@ public:
   QString multiviewScreen() const { return multiviewScreenId_; }
   void openMultiview(const QString &displayId = QString());
   void closeMultiview();
-  void savePreset(const QString &name);
+  // title and timer: the QuickOverlay title and TimeManager timer ticked to go on air with the TAKE.
+  void savePreset(const QString &name, const PresetContent &title = {}, const PresetContent &timer = {});
   void recallPreset(const QString &name);
+  // The suite's other plugins (plan, 5.6): a preset's title and timer. Without a link, as in the
+  // standalone app, presets carry none. Takes ownership.
+  void setSuiteLink(SuiteLink *link);
+  SuiteLink *suiteLink() const { return suite_; }
+  SuiteState suiteState(SuiteContent kind) const; // Not present without the plugin.
+  void setPresetContent(const QString &name, const PresetContent &title, const PresetContent &timer);
+  // What a preset names that its plugin does not have (any more), as "Luca Verdi (QuickOverlay)".
+  QStringList missingContent(const QString &name) const;
+  // In Preview: what the next TAKE does with the title and the timer, from the last recall.
+  const PresetContent *pendingContent(SuiteContent kind) const;
   void deletePreset(const QString &name);
   Configuration configuration() const;
   void load(const Configuration &config);
@@ -231,9 +251,21 @@ private:
   QTimer patternTimer_; // A window's size can change at any time: the patterns say the current one.
   QHash<QString, OutputMapping> mappings_;
   QVector<Canvas> canvases_;
+  QSet<QString> frozen_; // freezeKey()s: an output's id, or its canvas's.
+  QString freezeKey(const QString &displayId) const;
+  void dropFreeze(const QString &key); // At once, without a transition.
+  void dropAllFreezes();
   QVector<WideScene> wideScenes_;
   bool programColumn_ = false;
   QString programPending_;
+  SuiteLink *suite_ = nullptr;
+  // Prepared by a preset's recall in Preview, for the next TAKE: only what the preset named,
+  // never what the operator prepared by hand in the plugin's own panel.
+  std::optional<PresetContent> pendingTitle_, pendingTimer_;
+  std::optional<PresetContent> &pending(SuiteContent kind) { return kind == SuiteContent::Title ? pendingTitle_ : pendingTimer_; }
+  void recallContent(const Preset &preset);
+  bool takeContent(); // True if there was something.
+  void dropPendingContent();
   QString programQueued_; // Sent during a Studio transition: sent when it ends.
   QTimer programQueueTimer_;
   QString mappingStore_;
