@@ -4,6 +4,8 @@
 
 Una matrice video per OBS Studio: manda scene e fonti su schermi e finestre indipendenti (LED wall, proiettori, monitor di palco, TV) senza toccare il Program principale di OBS, e le cambia tutte insieme con i preset e **Preview/TAKE**.
 
+<img src="docs/images/easymatrix-panel.png" alt="Il pannello EasyMatrix in OBS: matrice ingressi × uscite in Preview/TAKE, con un cambio in attesa in arancione e il pulsante TAKE" width="460">
+
 - **Matrice** scene/fonti → uscite: lo stesso ingresso su più uscite; **Follow Program** segue il Program di OBS con le sue transizioni.
 - **Diretta** oppure **Preview/TAKE**, con una transizione privata per uscita e la durata delle transizioni di OBS; i video entrano con la transizione.
 - **Colonna PGM**: il Program di OBS nella matrice, in modalità normale e Studio, con lo stesso TAKE delle uscite.

@@ -4,6 +4,8 @@
 
 A video matrix for OBS Studio: send scenes and sources to independent screens and windows (LED walls, projectors, stage monitors, TVs) without touching the main OBS Program, and switch them all at once with presets and **Preview/TAKE**.
 
+<img src="docs/images/easymatrix-panel.png" alt="The EasyMatrix dock in OBS: inputs × outputs matrix in Preview/TAKE, with a pending change in orange and the TAKE button" width="460">
+
 - **Matrix** of scenes/sources → outputs: the same input on several outputs; **Follow Program** follows the OBS Program with its transitions.
 - **Direct** or **Preview/TAKE**, with a private transition per output and OBS's transition duration; videos enter with the transition.
 - **PGM column**: the OBS Program in the matrix, in normal and Studio Mode, with the same TAKE as the outputs.
