@@ -1,6 +1,6 @@
 # EasyMatrix 2.2 — guida utente
 
-Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.2.1, GPL-2.0-or-later.
+Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.2.2, GPL-2.0-or-later.
 
 EasyMatrix è **gratuito e open source**: lo scarichi dalle [release su GitHub](https://github.com/YearNorth/easy-matrix/releases/latest), lo usi, lo modifichi e lo ridistribuisci secondo la GPL. Funziona anche offline, senza account e senza attivazione; questo non rende offline le sorgenti OBS che richiedono la rete. Se ti è utile puoi sostenerne lo sviluppo con un pagamento facoltativo dalla [pagina di EasyMatrix](https://yearnorth.com/it/easymatrix) o con [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Conserva una copia della collezione da **Collezione scene → Esporta** e di `pl
 
 ## Installazione Mac
 
-1. Estrai `EasyMatrix-2.2.1-macOS-arm64.zip`.
+1. Estrai `EasyMatrix-2.2.2-macOS-arm64.zip`.
 2. In Finder apri **Vai → Vai alla cartella…** e inserisci `~/Library/Application Support/obs-studio/plugins/`.
 3. Crea `plugins` se manca e copia al suo interno `easy-matrix.plugin`, sostituendo la vecchia copia dopo averla conservata altrove.
 4. Riavvia OBS e apri **Pannelli / Docks → EasyMatrix**. Il pulsante **i** mostra la versione.
@@ -27,7 +27,7 @@ Questo rimuove la quarantena dal solo plugin e consente l'esecuzione di questo c
 
 ## Installazione Windows
 
-1. Estrai `EasyMatrix-2.2.1-Windows-x64.zip`, oppure `EasyMatrix-2.2.1-Windows-arm64.zip` per OBS ARM64 nativo.
+1. Estrai `EasyMatrix-2.2.2-Windows-x64.zip`, oppure `EasyMatrix-2.2.2-Windows-arm64.zip` per OBS ARM64 nativo.
 2. Apri `%ProgramData%\obs-studio\plugins\` da Esplora file, creando le cartelle mancanti.
 3. Copia la cartella `easy-matrix` al suo interno. Il risultato deve essere `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`. La sottocartella `data` è accanto alla DLL.
 4. Se aggiorni una vecchia versione installata in `C:\Program Files\obs-studio\obs-plugins\64bit\`, sposta **solo** `easy-matrix.dll` fuori da quella cartella, conservandola come backup. Rimuovi anche un'eventuale vecchia copia in `plugins\easy-matrix\bin\64bit\`. Possono servire permessi amministrativi.
@@ -41,8 +41,8 @@ La DLL non ha firma Authenticode. Non copiare DLL Qt o libobs da Internet o dall
 
 Su un PC Windows ARM scegli il pacchetto in base a come gira OBS:
 
-- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.2.1-Windows-arm64.zip`.
-- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.2.1-Windows-x64.zip`.
+- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.2.2-Windows-arm64.zip`.
+- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.2.2-Windows-x64.zip`.
 
 Per verificarlo, con OBS aperto: **Gestione attività → Dettagli**, clic destro sull'intestazione delle colonne → **Seleziona colonne → Architettura**; la riga `obs64.exe` indica **ARM64** o **x64**. La DLL sbagliata non viene caricata e il pannello EasyMatrix non compare. I percorsi di installazione sono gli stessi per entrambi i pacchetti. La DLL ARM64 è stata collaudata in OBS 33.0.1 ARM64 nativo su Windows 11 ARM in macchina virtuale: vedi `COMPATIBILITY.md`.
 

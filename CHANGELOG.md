@@ -1,6 +1,6 @@
 # Changelog
 
-## Non pubblicato
+## 2.2.2 — 2 dicembre 2026
 
 - **Multiview sopra la finestra di OBS**, non più sopra ogni finestra: «Sempre in primo piano» diventa **Sopra la finestra di OBS**. Il multiview resta sopra la finestra principale di OBS anche quando ci clicchi, e i dialoghi di OBS (proprietà, filtri, impostazioni) gli vanno sopra: prima potevano restare bloccati sotto. Su Windows è una finestra posseduta da quella di OBS; su macOS torna sopra la finestra di OBS subito dopo ogni clic su di essa (anche quando OBS è già attivo, caso che Qt non segnala), quando diventa la finestra principale e quando OBS torna l'applicazione attiva. A schermo intero su un altro schermo il multiview non ha niente di OBS sotto e resta una finestra normale: su Windows così non sparisce quando OBS è ridotto a icona.
 - **Tally del multiview** delle fonti e delle scene: verde anche per ciò che è preparato per il prossimo TAKE di EasyMatrix su un'uscita avviata (e per la scena preparata per il Program di OBS), come per l'anteprima di OBS; verde anche per una fonte dentro una scena annidata, e non più per gli elementi nascosti con l'occhio. Il rosso resta quello di OBS: in onda solo ciò che si vede, quindi un elemento nascosto in una scena in onda non è rosso. Rosso e verde si aggiornano da soli (controllati due volte al secondo) anche quando OBS non avvisa: a transizione finita, dopo un TAKE, mostrando o nascondendo un elemento.

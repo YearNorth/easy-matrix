@@ -1,6 +1,6 @@
-# EasyMatrix 2.2.1 — compatibilità
+# EasyMatrix 2.2.2 — compatibilità
 
-Aggiornamento: 1 dicembre 2026. La 2.2.1, come la 2.0.0, la 2.1.0, la 2.1.1 e la 2.2.0, è stata provata nel laboratorio Mac, OpenGL e Metal, con tutte le sezioni (`scripts/test-changed.sh --all`, vedi [Test](TESTS.md)), e compilata per Windows x64 e ARM64 con il controllo delle DLL. Le prove su macchine Windows e in OBS reale elencate sotto risalgono alla 1.0: per la 2.0 vanno ripetute. OBS di riferimento: **33.0.1**, Qt **6.11.1**. [Release ufficiale OBS](https://github.com/obsproject/obs-studio/releases/tag/33.0.1).
+Aggiornamento: 2 dicembre 2026. La 2.2.2, come la 2.0.0, la 2.1.0, la 2.1.1, la 2.2.0 e la 2.2.1, è stata provata nel laboratorio Mac, OpenGL e Metal, con tutte le sezioni (`scripts/test-changed.sh --all`, vedi [Test](TESTS.md)), e compilata per Windows x64 e ARM64 con il controllo delle DLL. Le prove su macchine Windows e in OBS reale elencate sotto risalgono alla 1.0: per la 2.0 vanno ripetute. OBS di riferimento: **33.0.1**, Qt **6.11.1**. [Release ufficiale OBS](https://github.com/obsproject/obs-studio/releases/tag/33.0.1).
 
 | Piattaforma | Pacchetto | Evidenza e limiti |
 |---|---|---|
