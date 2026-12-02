@@ -2341,7 +2341,9 @@ int main(int argc, char **argv)
               {
                 // On top: over OBS's main window (here a stand-in), and only over it: OBS's dialogs
                 // go over the multiview. No window over every window any more.
-                QMainWindow obsWindow;
+                // Without the fullscreen button, as the windowed multiview: the lab has a fullscreen
+                // output, and macOS would open the stand-in fullscreen in a Space of its own.
+                QMainWindow obsWindow(nullptr, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
                 obsWindow.setWindowTitle(QStringLiteral("OBS (lab)"));
                 obsWindow.resize(800, 500);
                 obsWindow.show();
@@ -2368,12 +2370,17 @@ int main(int argc, char **argv)
                 };
                 check(owned && controller->multiviewOpen() && overObs(view->windowHandle(), obsWindow.windowHandle()),
                   "On top: the multiview opens over OBS's main window, owned by it (Windows), placed over it (macOS)");
-                // OBS's window comes in front, as when clicked: the multiview goes back over it.
-                obsWindow.raise();
-                Q_EMIT qGuiApp->focusWindowChanged(obsWindow.windowHandle()); // As AppKit reports the click.
+                // A click on OBS's window, already the key one: macOS brings it in front with no focus
+                // change, so nothing reaches Qt. The multiview goes back over it all the same.
+                matrix::windoworder::activateApplication();
+                obsWindow.activateWindow();
+                settle();
+                pause(300);
+                matrix::windoworder::placeAbove(view->windowHandle(), obsWindow.windowHandle());
+                matrix::windoworder::clickInFront(obsWindow.windowHandle());
                 settle();
                 check(view && overObs(view->windowHandle(), obsWindow.windowHandle()),
-                  "When OBS's window comes in front, the multiview goes back over it");
+                  "A click on OBS's window, already active: the multiview goes back over it");
                 QDialog properties(&obsWindow);
                 properties.setWindowTitle(QStringLiteral("Proprietà (lab)"));
                 properties.resize(300, 200);
@@ -2381,6 +2388,27 @@ int main(int argc, char **argv)
                 settle();
                 check(view && overObs(properties.windowHandle(), view->windowHandle()), "An OBS dialog opens over the multiview, never under it");
                 properties.close();
+                settle();
+                check(view && overObs(view->windowHandle(), obsWindow.windowHandle()), "The dialog closed, the multiview is over OBS's window again");
+                {
+                  // Fullscreen on OBS's screen it stays over OBS; on another screen nothing is under it,
+                  // and on Windows an owned window would hide when OBS is minimised.
+                  auto *same = engine->createMultiview(obsWindow.screen(), true);
+                  const bool sameOwned = same->windowHandle()->transientParent() == obsWindow.windowHandle();
+                  delete same;
+                  QScreen *other = nullptr;
+                  for (auto *screen : QGuiApplication::screens())
+                    if (screen != obsWindow.screen())
+                      other = screen;
+                  bool otherFree = true;
+                  if (other) {
+                    auto *apart = engine->createMultiview(other, true);
+                    otherFree = !apart->windowHandle()->transientParent();
+                    delete apart;
+                  }
+                  check(sameOwned && otherFree, other ? "Fullscreen: over OBS on its screen, an ordinary window on another screen"
+                                                      : "Fullscreen on OBS's screen: over OBS (one screen here: another screen not checked)");
+                }
                 controller->setMultiviewOnTop(false);
                 settle();
                 view = nullptr;

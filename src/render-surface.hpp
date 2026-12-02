@@ -16,6 +16,9 @@
 // Projector is shared, in projector.cpp.
 struct obs_display;
 namespace matrix {
+namespace windoworder {
+class KeepAbove;
+}
 struct RenderBus;
 struct MultiviewLayout;
 class SurfaceView;
@@ -109,6 +112,7 @@ protected:
 private:
   void stayAbove();
   QPointer<QWidget> above_;
+  std::unique_ptr<windoworder::KeepAbove> keeper_; // macOS: over OBS's main window.
 };
 // The multiview editor's preview, from the MultiMonitor plugin: the layout at the multiviewer's
 // own aspect, with real pictures, its grid and the selected cell. Cells are selected, moved and

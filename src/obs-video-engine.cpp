@@ -957,6 +957,10 @@ Multiview *ObsVideoEngine::createMultiview(QScreen *screen, bool onTop)
 {
   // On top means over OBS's main window, not over every window: its dialogs go over it.
   QWidget *main = !onTop ? nullptr : useFrontend_ ? static_cast<QWidget *>(obs_frontend_get_main_window()) : labMainWindow_.data();
+  // Fullscreen on another screen: nothing of OBS's is under it, so nothing to stay over. On
+  // Windows an owned window also hides with its owner, which a projector on its own screen must not.
+  if (main && screen && main->screen() != screen)
+    main = nullptr;
   return new Multiview(screen, main);
 }
 obs_source_t *ObsVideoEngine::label(const QString &text, int size)

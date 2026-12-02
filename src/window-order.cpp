@@ -4,6 +4,11 @@
 #include "window-order.hpp"
 
 namespace matrix::windoworder {
+struct KeepAbove::Native {};
 void placeAbove(QWindow *, QWindow *) {}
+KeepAbove::KeepAbove(QWindow *, QWindow *) {}
+KeepAbove::~KeepAbove() = default;
 int frontToBack(QWindow *) { return -1; }
+void clickInFront(QWindow *) {}
+void activateApplication() {}
 } // namespace matrix::windoworder

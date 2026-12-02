@@ -516,10 +516,7 @@ Multiview::Multiview(QScreen *screen, QWidget *above)
   windowHandle()->setTransientParent(above_->windowHandle());
   // macOS has no owned windows (a child window would move with OBS's): put it back over OBS's
   // main window whenever that window comes in front.
-  connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *focus) {
-    if (above_ && focus && focus == above_->windowHandle())
-      stayAbove();
-  });
+  keeper_ = std::make_unique<windoworder::KeepAbove>(windowHandle(), above_->windowHandle());
 }
 void Multiview::showEvent(QShowEvent *event)
 {

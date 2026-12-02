@@ -60,7 +60,7 @@ Un nome sbagliato ferma il laboratorio con un errore, invece di farlo passare se
 | `labels` | nomi delle uscite | ~1 s |
 | `patterns` | barre, griglia e identificazione disegnate e rilette, menu | ~2 s |
 | `canvas` | canvas condiviso, adattamento, area attiva di un membro, blending disegnato e riletto, nero, Preview/TAKE sul canvas, editor con sovrapposizione e blending, aggancio, salvataggio | ~4 s |
-| `multiview` | riquadro del canvas, PGM di OBS, disposizioni su griglia, editor, indicatori (VU, segnale, Stato del sistema, Orologio), riquadri leggeri, sopra la finestra di OBS (e i dialoghi sopra il multiview), tally di fonti in scene annidate, nascoste, preparate per il TAKE e senza eventi, finestra e schermo intero | ~10 s |
+| `multiview` | riquadro del canvas, PGM di OBS, disposizioni su griglia, editor, indicatori (VU, segnale, Stato del sistema, Orologio), riquadri leggeri, sopra la finestra di OBS (anche dopo un clic su OBS già attivo; i dialoghi sopra il multiview), tally di fonti in scene annidate, nascoste, preparate per il TAKE e senza eventi, finestra e schermo intero | ~10 s |
 | `wide` | scene custom: costruzione, livelli, editor con proporzioni, 1:1, ritaglio e trascinamento, TAKE verso una scena standard, scene custom nel multiview | ~10 s |
 | `program` | colonna PGM in modalità normale e Studio, coda durante una transizione Studio, preset con Program | ~3 s |
 | `transitions` | transizione dell'utente e impostazioni seguite dalle copie | ~2 s |
