@@ -14,14 +14,13 @@
 #include <cmath>
 
 namespace matrix {
-Projector::Projector(std::shared_ptr<RenderBus> bus, QScreen *screen, const QString &name, bool onTop)
+Projector::Projector(std::shared_ptr<RenderBus> bus, QScreen *screen, const QString &name)
   : RenderSurface(std::move(bus), nullptr,
                   (screen ? Qt::Window | Qt::FramelessWindowHint
                           // Without the fullscreen button: macOS would otherwise open a new window
                           // already fullscreen whenever the app is in a fullscreen Space.
                           : Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowSystemMenuHint |
-                              Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint) |
-                    (onTop ? Qt::WindowStaysOnTopHint : Qt::WindowFlags()))
+                              Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint))
 {
   setAttribute(Qt::WA_QuitOnClose, false);
   setWindowTitle(QStringLiteral("EasyMatrix — %1").arg(name));

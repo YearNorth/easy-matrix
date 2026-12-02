@@ -62,7 +62,7 @@ class Projector : public RenderSurface {
   Q_OBJECT
 public:
   // With a screen: frameless and fullscreen there. Without: a normal floating window.
-  Projector(std::shared_ptr<RenderBus> bus, QScreen *screen, const QString &name, bool onTop = false);
+  Projector(std::shared_ptr<RenderBus> bus, QScreen *screen, const QString &name);
   void setPixelSize(const QSize &pixels); // Exact client size in device pixels.
   void matchScreen(QScreen *screen);      // Follows a change of resolution or position.
   // Fullscreen on the screen given to the constructor, checked once shown: Windows can leave a
@@ -99,10 +99,16 @@ private:
 class Multiview final : public Projector, public MultiviewTarget {
   Q_OBJECT
 public:
-  Multiview(QScreen *screen, bool onTop = false); // onTop: above every other window.
+  // above: a window to stay over, OBS's main window; null: an ordinary window. Never above
+  // every window: OBS's dialogs, and other applications, go over it as over OBS itself.
+  Multiview(QScreen *screen, QWidget *above = nullptr);
   ~Multiview() override;
 protected:
   void render(uint32_t width, uint32_t height) override;
+  void showEvent(QShowEvent *) override;
+private:
+  void stayAbove();
+  QPointer<QWidget> above_;
 };
 // The multiview editor's preview, from the MultiMonitor plugin: the layout at the multiviewer's
 // own aspect, with real pictures, its grid and the selected cell. Cells are selected, moved and

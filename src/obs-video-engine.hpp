@@ -9,6 +9,7 @@
 #include "video-engine.hpp"
 #include <QHash>
 #include <QPointer>
+#include <QWidget>
 #include <QSet>
 #include <QTimer>
 #include <obs-frontend-api.h>
@@ -91,6 +92,8 @@ public:
   Projector *createProjector(VideoChannel &channel, QScreen *screen, const QString &name) override;
   void retireWindow(Projector *window) override;
   Multiview *createMultiview(QScreen *screen, bool onTop) override;
+  // Without the frontend, as in the laboratory: the window a multiviewer on top stays over.
+  void setLabMainWindow(QWidget *window) { labMainWindow_ = window; }
   MultiviewPreview *createMultiviewPreview(QWidget *parent) override;
   void setMultiviewTiles(MultiviewTarget &view, const MultiviewPlan &plan) override;
   void clearMultiview(MultiviewTarget &view) override;
@@ -178,10 +181,18 @@ private:
   std::unique_ptr<StatsMonitor> stats_; // Created when a multiviewer first shows them.
   std::unique_ptr<ClockMonitor> clock_;
   QHash<const MultiviewTarget *, QStringList> watched_; // What each multiviewer watches the signal of.
+  QHash<const MultiviewTarget *, QStringList> tallied_; // The sources whose tally each multiviewer shows.
+  QStringList prepared_; // What the next TAKE puts on air (MultiviewPlan::prepared).
+  // A source tile's tally: 'R' on air, 'G' in OBS's Studio preview, '-' neither.
+  // Green for a source in any of these: OBS's Studio preview and what the next TAKE puts on air.
+  std::vector<obs_source_t *> nextOnAir() const; // New references.
+  QChar tallyOf(const QString &uuid, const std::vector<obs_source_t *> &next) const;
+  obs_source_t *studioPreviewSource() const; // New reference; null outside Studio Mode.
   QVector<QPointer<Projector>> retired_;
   os_inhibit_t *sleepInhibit_ = nullptr;
   bool sleepActive_ = false;
   bool labProgram_ = false;
+  QPointer<QWidget> labMainWindow_;
   QString labTransition_;
   bool labStudio_ = false;
   QString labProgramScene_;

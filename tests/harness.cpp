@@ -4,6 +4,7 @@
 #include "matrix-controller.hpp"
 #include "obs-video-engine.hpp"
 #include "matrix-dock.hpp"
+#include "window-order.hpp"
 #ifdef EASY_MATRIX_LAB_SUITE
 // The suite's other plugins, their own controllers and interface (see CMakeLists.txt).
 #include "QuickOverlay/src/controller/overlay-controller.hpp"
@@ -2234,15 +2235,161 @@ int main(int argc, char **argv)
                   keep(renderTiles(*tiles, 1280, 720), "multiview-indicators.png");
                 check(controller->canMeter(program) && !controller->canMeter(stats), "A VU meter only where there is audio");
               }
-              // Always on top: the multiviewer opens again, with the flag, and the choice is kept.
-              controller->setMultiviewOnTop(true);
-              settle();
-              bool onTop = false;
-              for (auto *w : QApplication::topLevelWidgets())
-                if (auto *view = qobject_cast<matrix::Multiview *>(w); view && view->isVisible())
-                  onTop = view->windowFlags().testFlag(Qt::WindowStaysOnTopHint);
-              check(onTop && controller->multiviewOpen(), "Always on top reopens the multiview above every window");
-              controller->setMultiviewOnTop(false);
+              {
+                // Tallies of source tiles: green for what shows in OBS's Studio preview, nested scenes
+                // included and hidden items not; and red or green follow changes that send no event.
+                const auto pattern = [](const char *name, uint32_t colour) {
+                  auto *data = obs_data_create();
+                  obs_data_set_int(data, "color", colour);
+                  obs_source_t *source = obs_source_create("easy_matrix_test_pattern", name, data, nullptr);
+                  obs_data_release(data);
+                  return source;
+                };
+                obs_source_t *leaf = pattern("Tally · nested", 0xff3050f0);
+                obs_source_t *hidden = pattern("Tally · hidden", 0xff30f050);
+                obs_scene_t *inner = obs_scene_create("Tally inner");
+                obs_scene_t *outer = obs_scene_create("Tally outer");
+                obs_scene_add(inner, leaf);
+                obs_scene_add(outer, obs_scene_get_source(inner));
+                obs_sceneitem_t *hiddenItem = obs_scene_add(outer, hidden);
+                obs_sceneitem_set_visible(hiddenItem, false);
+                const auto uuidOf = [](obs_source_t *src) { return QString::fromUtf8(obs_source_get_uuid(src)); };
+                matrix::ViewPreset tally;
+                tally.id = QStringLiteral("view:tally");
+                tally.name = QStringLiteral("Tally");
+                tally.layout.columns = 3;
+                tally.layout.rows = 1;
+                QVector<matrix::ViewCell> cells;
+                int column = 0;
+                for (obs_source_t *src : {leaf, hidden, obs_scene_get_source(inner)}) {
+                  matrix::ViewCell cell;
+                  cell.content = matrix::ViewContent::Source;
+                  cell.id = uuidOf(src);
+                  cell.name = QString::fromUtf8(obs_source_get_name(src));
+                  cell.area = QRect(column++, 0, 1, 1);
+                  cells.append(cell);
+                }
+                tally.layout.cells = cells;
+                auto withTally = views;
+                withTally.presets.append(tally);
+                withTally.active = tally.id;
+                engine->setLabProgram(true, true);
+                engine->setStudioPreviewScene(uuidOf(obs_scene_get_source(outer)));
+                controller->setMultiviewSettings(withTally, false);
+                settle();
+                const auto tallyTiles = [&] {
+                  std::shared_ptr<const matrix::MultiviewLayout> shown;
+                  for (auto *w : QApplication::topLevelWidgets())
+                    if (auto *view = qobject_cast<matrix::Multiview *>(w); view && view->isVisible())
+                      shown = view->tiles();
+                  return shown;
+                };
+                auto t = tallyTiles();
+                check(t && t->cells.size() == 3 && t->cells[0].previewTally && !t->cells[0].onAir && !t->cells[1].previewTally &&
+                  t->cells[2].previewTally,
+                  "Studio preview: green for a source inside a nested scene and for that scene, not for a hidden item");
+                // No event from OBS: an item shown with the eye, a source going on air and off again.
+                obs_sceneitem_set_visible(hiddenItem, true);
+                pause(800);
+                t = tallyTiles();
+                check(t && t->cells.size() == 3 && t->cells[1].previewTally, "An item shown in the preview turns green by itself");
+                obs_source_inc_active(leaf);
+                pause(800);
+                t = tallyTiles();
+                const bool red = t && t->cells.size() == 3 && t->cells[0].onAir && !t->cells[0].previewTally;
+                obs_source_dec_active(leaf);
+                pause(800);
+                t = tallyTiles();
+                check(red && t && t->cells.size() == 3 && !t->cells[0].onAir && t->cells[0].previewTally,
+                  "On air turns red, and off air back again, by itself, as at the end of a transition");
+                // Red is OBS's own "active": a scene on air makes active only what shows in it. A
+                // hidden item of a scene on air stays off air, nested scenes count.
+                obs_sceneitem_set_visible(hiddenItem, false);
+                obs_source_inc_active(obs_scene_get_source(outer));
+                pause(800);
+                t = tallyTiles();
+                const bool nestedRed = t && t->cells.size() == 3 && t->cells[0].onAir && t->cells[2].onAir && !t->cells[1].onAir;
+                obs_source_dec_active(obs_scene_get_source(outer));
+                check(nestedRed && !obs_source_active(hidden), "A scene on air: red inside nested scenes, not for its hidden items");
+                // Point 3: what the next TAKE of EasyMatrix puts on air is green too, as in OBS's preview.
+                engine->setLabProgram(false);
+                controller->setTakeMode(true);
+                pause(800);
+                t = tallyTiles();
+                const bool nothingNext = t && t->cells.size() == 3 && !t->cells[0].previewTally && !t->cells[2].previewTally;
+                controller->route(lead, uuidOf(obs_scene_get_source(inner)));
+                pause(800);
+                t = tallyTiles();
+                check(nothingNext && leadOut->pending && t && t->cells.size() == 3 && t->cells[0].previewTally && t->cells[2].previewTally &&
+                  !t->cells[1].previewTally && !t->cells[0].onAir,
+                  "Preview/TAKE: the scene prepared on a running output, and what shows in it, are green");
+                controller->discardPending();
+                pause(800);
+                t = tallyTiles();
+                check(!leadOut->pending && t && t->cells.size() == 3 && !t->cells[0].previewTally && !t->cells[2].previewTally,
+                  "Discarded, they are no longer green");
+                controller->setTakeMode(false);
+                controller->setMultiviewSettings(views, false);
+                settle();
+                obs_source_remove(obs_scene_get_source(outer));
+                obs_source_remove(obs_scene_get_source(inner));
+                obs_scene_release(outer);
+                obs_scene_release(inner);
+                obs_source_release(leaf);
+                obs_source_release(hidden);
+              }
+              {
+                // On top: over OBS's main window (here a stand-in), and only over it: OBS's dialogs
+                // go over the multiview. No window over every window any more.
+                QMainWindow obsWindow;
+                obsWindow.setWindowTitle(QStringLiteral("OBS (lab)"));
+                obsWindow.resize(800, 500);
+                obsWindow.show();
+                engine->setLabMainWindow(&obsWindow);
+                controller->setMultiviewOnTop(true);
+                settle();
+                matrix::Multiview *view = nullptr;
+                for (auto *w : QApplication::topLevelWidgets())
+                  if (auto *v = qobject_cast<matrix::Multiview *>(w); v && v->isVisible())
+                    view = v;
+                const bool owned = view && view->windowHandle()->transientParent() == obsWindow.windowHandle() &&
+                  !view->windowFlags().testFlag(Qt::WindowStaysOnTopHint);
+                // The window server reorders a moment later: wait for it, at most a second and a half.
+                const auto order = [](QWindow *w) { return matrix::windoworder::frontToBack(w); };
+                const auto overObs = [&](QWindow *front, QWindow *back) {
+                  for (int i = 0; i < 30; ++i) {
+                    const int a = order(front), b = order(back);
+                    if (a >= 0 && b >= 0 && a < b)
+                      return true;
+                    pause(50);
+                  }
+                  std::cout << "  window order: " << order(front) << " / " << order(back) << std::endl;
+                  return false;
+                };
+                check(owned && controller->multiviewOpen() && overObs(view->windowHandle(), obsWindow.windowHandle()),
+                  "On top: the multiview opens over OBS's main window, owned by it (Windows), placed over it (macOS)");
+                // OBS's window comes in front, as when clicked: the multiview goes back over it.
+                obsWindow.raise();
+                Q_EMIT qGuiApp->focusWindowChanged(obsWindow.windowHandle()); // As AppKit reports the click.
+                settle();
+                check(view && overObs(view->windowHandle(), obsWindow.windowHandle()),
+                  "When OBS's window comes in front, the multiview goes back over it");
+                QDialog properties(&obsWindow);
+                properties.setWindowTitle(QStringLiteral("Proprietà (lab)"));
+                properties.resize(300, 200);
+                properties.show();
+                settle();
+                check(view && overObs(properties.windowHandle(), view->windowHandle()), "An OBS dialog opens over the multiview, never under it");
+                properties.close();
+                controller->setMultiviewOnTop(false);
+                settle();
+                view = nullptr;
+                for (auto *w : QApplication::topLevelWidgets())
+                  if (auto *v = qobject_cast<matrix::Multiview *>(w); v && v->isVisible())
+                    view = v;
+                check(view && !view->windowHandle()->transientParent(), "Off: an ordinary window again");
+                engine->setLabMainWindow(nullptr);
+              }
               controller->setMultiviewSettings({}, true);
             }
             controller->closeMultiview();

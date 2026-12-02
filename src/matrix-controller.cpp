@@ -71,7 +71,7 @@ MatrixController::MatrixController(VideoEngine *engine, QObject *parent)
     updateMultiview();
     Q_EMIT multiviewSignalsChanged(); // The editor's preview too.
   });
-  signalTimer_.start(); // Cheap: nothing to check while no multiviewer watches a signal.
+  signalTimer_.start(); // Cheap: nothing to check while no multiviewer shows a signal or a source's tally.
   // OBS ends its transition with SCENE_CHANGED; this only makes sure nothing waits forever.
   programQueueTimer_.setInterval(40);
   connect(&programQueueTimer_, &QTimer::timeout, this, &MatrixController::releaseQueuedProgram);
@@ -883,6 +883,16 @@ MultiviewPlan MatrixController::multiviewPlan(const ViewLayout *layout) const
     return uuid.isEmpty() ? text("Route.Black") : QString();
   };
   const auto running = [](const Output &o) { return o.rendering && (o.projector || o.streaming); };
+  if (takeMode) {
+    for (const auto *o : outputs())
+      // Follow Program is OBS's Program, already on air: nothing to prepare.
+      if (o->pending && running(*o) && !o->preview.black && o->preview.sourceUuid != programRoute())
+        plan.prepared.append(o->preview.sourceUuid);
+    if (!programPending_.isEmpty() && programColumn())
+      plan.prepared.append(programPending_);
+    plan.prepared.removeDuplicates();
+    plan.prepared.removeAll(QString());
+  }
   const auto canvasTile = [&](const Canvas &c, MultiviewTile &tile) {
     const auto *lead = output(c.members.front().displayId);
     tile.kind = MultiviewTile::Kind::Canvas;

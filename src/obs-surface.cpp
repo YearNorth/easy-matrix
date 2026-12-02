@@ -3,6 +3,9 @@
 #include "render-surface.hpp"
 #include "obs-render.hpp"
 #include "monitor/source-capture.hpp"
+#include "window-order.hpp"
+#include <QGuiApplication>
+#include <QShowEvent>
 #include <QPlatformSurfaceEvent>
 #include <QScreen>
 #include <QTimer>
@@ -500,12 +503,33 @@ MultiviewLayout::~MultiviewLayout()
     obs_source_release(cell.notice);
   }
 }
-Multiview::Multiview(QScreen *screen, bool onTop)
-  : Projector(std::make_shared<RenderBus>(), screen, QStringLiteral("Multiview"), onTop)
+Multiview::Multiview(QScreen *screen, QWidget *above)
+  : Projector(std::make_shared<RenderBus>(), screen, QStringLiteral("Multiview")), above_(above)
 {
   setWindowTitle(QStringLiteral("EasyMatrix — Multiview"));
   if (!screen)
     resize(960, 540);
+  if (!above_ || !above_->windowHandle())
+    return;
+  // Windows: an owned window. The system keeps it over its owner, OBS's main window, and under
+  // the windows OBS opens afterwards (its dialogs); Qt sets the owner every time it is shown.
+  windowHandle()->setTransientParent(above_->windowHandle());
+  // macOS has no owned windows (a child window would move with OBS's): put it back over OBS's
+  // main window whenever that window comes in front.
+  connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *focus) {
+    if (above_ && focus && focus == above_->windowHandle())
+      stayAbove();
+  });
+}
+void Multiview::showEvent(QShowEvent *event)
+{
+  Projector::showEvent(event);
+  QTimer::singleShot(0, this, &Multiview::stayAbove); // Once the native window is shown.
+}
+void Multiview::stayAbove()
+{
+  if (above_)
+    windoworder::placeAbove(windowHandle(), above_->windowHandle());
 }
 MultiviewPreview::MultiviewPreview(QWidget *parent) : RenderSurface(std::make_shared<RenderBus>(), parent)
 {

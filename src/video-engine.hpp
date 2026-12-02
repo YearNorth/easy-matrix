@@ -65,6 +65,9 @@ struct MultiviewPlan {
   unsigned tileDivisor = 1;
   unsigned tileHeight = 0;
   QVector<MultiviewTile> tiles;
+  // Preview/TAKE: what the next TAKE puts on air (the routes prepared on running outputs, the scene
+  // prepared for OBS's Program). Source tiles are green for these too, as for OBS's preview.
+  QStringList prepared;
   bool editing = false;
   int selected = -1;
 };
@@ -160,12 +163,14 @@ public:
   virtual Projector *createProjector(VideoChannel &channel, QScreen *screen, const QString &name) = 0;
   // Deletes a window that has stopped, once the engine no longer uses it.
   virtual void retireWindow(Projector *window) = 0;
+  // onTop: over the host's main window (OBS's), under the host's dialogs and other applications.
   virtual Multiview *createMultiview(QScreen *screen, bool onTop) = 0;
   // The editor's live preview of a layout, drawn as the multiviewer draws; null without one.
   virtual MultiviewPreview *createMultiviewPreview(QWidget *) { return nullptr; }
   virtual void setMultiviewTiles(MultiviewTarget &view, const MultiviewPlan &plan) = 0;
   virtual void clearMultiview(MultiviewTarget &view) = 0;
-  // The signals of what the multiviewers watch, one letter each: a change means drawing again.
+  // The signals of what the multiviewers watch and the tallies of their sources, one letter each:
+  // a change means drawing again.
   virtual QString multiviewSignals() const { return {}; }
   // Whether a VU meter has something to measure: OBS's Program, or a source with audio.
   virtual bool hasAudio(const QString &) const { return false; }

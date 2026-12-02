@@ -1249,6 +1249,7 @@ void MatrixDock::showMultiviewMenu()
   onTop->setObjectName("multiviewOnTop");
   onTop->setCheckable(true);
   onTop->setChecked(controller_->multiviewOnTop());
+  onTop->setToolTip(text("Multiview.OnTop.Tip"));
   connect(onTop, &QAction::toggled, controller_, &MatrixController::setMultiviewOnTop);
   // Light tiles: how often scenes and sources are drawn again, and how sharp.
   auto *rate = menu.addMenu(text("Multiview.TileRate"));

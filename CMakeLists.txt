@@ -107,10 +107,14 @@ add_library(matrix-ui STATIC
   src/monitor/clock-monitor.cpp src/monitor/clock-monitor.hpp
   src/monitor/source-capture.cpp src/monitor/source-capture.hpp)
 target_link_libraries(matrix-ui PUBLIC matrix-panel matrix-load OBS::libobs OBS::obs-frontend-api)
-# GPU load: the I/O Registry on macOS, the performance counters on Windows.
+# GPU load: the I/O Registry on macOS, the performance counters on Windows. The multiviewer
+# kept over OBS's main window: AppKit's window order on macOS (window-order.mm).
 if(APPLE)
-  target_link_libraries(matrix-ui PUBLIC "-framework IOKit" "-framework CoreFoundation")
+  enable_language(OBJCXX)
+  target_sources(matrix-ui PRIVATE src/window-order.mm src/window-order.hpp)
+  target_link_libraries(matrix-ui PUBLIC "-framework IOKit" "-framework CoreFoundation" "-framework AppKit")
 elseif(WIN32)
+  target_sources(matrix-ui PRIVATE src/window-order.cpp src/window-order.hpp)
   target_link_libraries(matrix-ui PUBLIC pdh)
 endif()
 foreach(_target matrix-config matrix-text matrix-panel matrix-load matrix-ui)

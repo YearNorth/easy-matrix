@@ -955,7 +955,9 @@ void ObsVideoEngine::retireWindow(Projector *projector)
 }
 Multiview *ObsVideoEngine::createMultiview(QScreen *screen, bool onTop)
 {
-  return new Multiview(screen, onTop);
+  // On top means over OBS's main window, not over every window: its dialogs go over it.
+  QWidget *main = !onTop ? nullptr : useFrontend_ ? static_cast<QWidget *>(obs_frontend_get_main_window()) : labMainWindow_.data();
+  return new Multiview(screen, main);
 }
 obs_source_t *ObsVideoEngine::label(const QString &text, int size)
 {
@@ -1051,8 +1053,9 @@ void ObsVideoEngine::setMultiviewTiles(MultiviewTarget &view, const MultiviewPla
     layout->editing = plan.editing;
     layout->selected = plan.selected;
   }
-  obs_source_t *studio = useFrontend_ && obs_frontend_preview_program_mode_active() ? obs_frontend_get_current_preview_scene() : nullptr;
-  QStringList watched;
+  prepared_ = plan.prepared;
+  const auto next = nextOnAir();
+  QStringList watched, tallied;
   obs_video_info video{};
   const bool hasVideo = obs_get_video_info(&video);
   for (const auto &tile : plan.tiles) {
@@ -1120,21 +1123,10 @@ void ObsVideoEngine::setMultiviewTiles(MultiviewTarget &view, const MultiviewPla
     cell.previewOnly = grid && tile.previewOnly;
     cell.showTally = tile.showTally;
     if (tile.kind == MultiviewTile::Kind::Source) {
-      // On air anywhere: OBS's Program, or an output, which makes what it shows active.
-      obs_source_t *source = tile.sourceUuid.isEmpty()   ? nullptr
-                           : wide_.value(tile.sourceUuid) ? obs_source_get_ref(wide_.value(tile.sourceUuid))
-                                                          : obs_get_source_by_uuid(tile.sourceUuid.toUtf8().constData());
-      if (source && obs_source_removed(source)) {
-        obs_source_release(source); // Deleted, though something may still hold it: not on air.
-        source = nullptr;
-      }
-      cell.onAir = source && obs_source_active(source);
-      // In OBS's Studio preview: that scene, or anything in it.
-      if (!cell.onAir && studio) {
-        obs_scene_t *scene = obs_scene_from_source(studio);
-        cell.previewTally = source && (source == studio || (scene && obs_scene_find_source_recursive(scene, obs_source_get_name(source))));
-      }
-      obs_source_release(source);
+      const QChar tally = tallyOf(tile.sourceUuid, next);
+      cell.onAir = tally == QLatin1Char('R');
+      cell.previewTally = tally == QLatin1Char('G');
+      tallied.append(tile.sourceUuid);
     }
     if (grid) {
       cell.x = tile.area.x();
@@ -1174,8 +1166,10 @@ void ObsVideoEngine::setMultiviewTiles(MultiviewTarget &view, const MultiviewPla
     }
     layout->cells.push_back(cell);
   }
-  obs_source_release(studio);
+  for (auto *source : next)
+    obs_source_release(source);
   watched_.insert(&view, watched);
+  tallied_.insert(&view, tallied);
   view.setTiles(std::move(layout));
 }
 void ObsVideoEngine::clearMultiview(MultiviewTarget &view)
@@ -1184,6 +1178,7 @@ void ObsVideoEngine::clearMultiview(MultiviewTarget &view)
   // now: the window itself is only deleted later, possibly after libobs is gone.
   view.setTiles(nullptr);
   watched_.remove(&view);
+  tallied_.remove(&view);
 }
 QString ObsVideoEngine::signalText(Signal signal)
 {
@@ -1229,7 +1224,83 @@ QString ObsVideoEngine::multiviewSignals() const
   for (const auto &list : watched_)
     for (const auto &uuid : list)
       letters += QLatin1Char("ONESM"[int(signalOf(uuid))]);
+  // The tallies too: a source goes on or off air with no event (an item shown or hidden, the end
+  // of a transition, OBS's or a TAKE's), and the multiviewer must follow.
+  if (tallied_.isEmpty())
+    return letters;
+  const auto next = nextOnAir();
+  for (const auto &list : tallied_)
+    for (const auto &uuid : list)
+      letters += tallyOf(uuid, next);
+  for (auto *source : next)
+    obs_source_release(source);
   return letters;
+}
+namespace {
+// Whether target shows in scene: a visible item of it, or of a scene or group in it, at any
+// depth, as OBS decides what a scene makes active. Hidden items do not count.
+bool showsIn(obs_source_t *scene, obs_source_t *target, int depth)
+{
+  if (!scene || depth > 16) // OBS refuses scenes in themselves; this only guards against a loop.
+    return false;
+  obs_scene_t *s = obs_scene_from_source(scene);
+  if (!s)
+    s = obs_group_from_source(scene);
+  if (!s)
+    return false;
+  struct Search {
+    obs_source_t *target;
+    int depth;
+    bool found = false;
+  } search{target, depth};
+  obs_scene_enum_items(s, [](obs_scene_t *, obs_sceneitem_t *item, void *data) {
+    auto *find = static_cast<Search *>(data);
+    if (!obs_sceneitem_visible(item))
+      return true;
+    obs_source_t *child = obs_sceneitem_get_source(item);
+    find->found = child == find->target || showsIn(child, find->target, find->depth + 1);
+    return !find->found;
+  }, &search);
+  return search.found;
+}
+} // namespace
+obs_source_t *ObsVideoEngine::studioPreviewSource() const
+{
+  if (useFrontend_)
+    return obs_frontend_preview_program_mode_active() ? obs_frontend_get_current_preview_scene() : nullptr;
+  if (!labStudio_ || labPreviewScene_.isEmpty())
+    return nullptr;
+  return obs_get_source_by_uuid(labPreviewScene_.toUtf8().constData());
+}
+std::vector<obs_source_t *> ObsVideoEngine::nextOnAir() const
+{
+  std::vector<obs_source_t *> next;
+  if (obs_source_t *studio = studioPreviewSource())
+    next.push_back(studio);
+  for (const auto &uuid : prepared_)
+    if (obs_source_t *source = wide_.value(uuid) ? obs_source_get_ref(wide_.value(uuid)) : obs_get_source_by_uuid(uuid.toUtf8().constData()))
+      next.push_back(source);
+  return next;
+}
+QChar ObsVideoEngine::tallyOf(const QString &uuid, const std::vector<obs_source_t *> &next) const
+{
+  obs_source_t *source = uuid.isEmpty()   ? nullptr
+                       : wide_.value(uuid) ? obs_source_get_ref(wide_.value(uuid))
+                                           : obs_get_source_by_uuid(uuid.toUtf8().constData());
+  if (source && obs_source_removed(source)) {
+    obs_source_release(source); // Deleted, though something may still hold it: not on air.
+    source = nullptr;
+  }
+  QChar tally = QLatin1Char('-');
+  // On air anywhere: OBS's Program, or an output, which makes what it shows active.
+  if (source && obs_source_active(source))
+    tally = QLatin1Char('R');
+  // Else next: OBS's Studio preview or what the next TAKE puts on air, that scene or source, or
+  // anything visible in it, nested scenes included.
+  else if (source && std::any_of(next.begin(), next.end(), [&](obs_source_t *n) { return n == source || showsIn(n, source, 0); }))
+    tally = QLatin1Char('G');
+  obs_source_release(source);
+  return tally;
 }
 bool ObsVideoEngine::hasAudio(const QString &uuid) const
 {
@@ -1302,6 +1373,8 @@ void ObsVideoEngine::shutdown()
   if (clock_)
     clock_->shutdown();
   watched_.clear();
+  tallied_.clear();
+  prepared_.clear();
   releaseProbes();
   for (const auto &weak : captures_)
     if (auto capture = weak.lock())
