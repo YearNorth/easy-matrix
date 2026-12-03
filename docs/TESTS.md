@@ -100,3 +100,5 @@ Questi casi si provano a mano in OBS:
   - si aggiunge una riga in `scripts/test-changed.sh` e una in questo file;
   - si controlla che la sezione passi da sola: `--only nome`.
 - Un controllo che dipende dal tempo deve avere margine su una macchina occupata, come la dissolvenza di 1600 ms del TAKE controllata a 350 ms.
+
+**Un solo schermo.** Su un portatile senza schermi esterni l'uscita provata dal laboratorio è lo schermo stesso del pannello. Prima di aprire il menu Opzioni il test ferma quell'uscita, se è avviata lì, e aspetta che la finestra del pannello sia attiva: altrimenti la finestra a schermo intero dell'uscita, o l'attivazione tardiva del pannello, fanno chiudere a macOS il menu prima che il test lo legga. L'uscita riparte alla fine del controllo.

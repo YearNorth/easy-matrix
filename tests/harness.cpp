@@ -1479,7 +1479,20 @@ int main(int argc, char **argv)
         int rowsShown = 0;
         for (auto *row : dock->findChildren<QWidget *>(QStringLiteral("outputRow")))
           rowsShown += row->property("displayId").toString().isEmpty() ? 0 : 1;
-        // Options: one rule, ticked = in the matrix, under a heading the plugin draws.
+        // Options: one rule, ticked = in the matrix, under a heading the plugin draws. The menu opens
+        // over the panel: with one screen only (a laptop) the output under test is that screen, and its
+        // full-screen window would cover the panel and close the menu at once. Stopped meanwhile, as an
+        // operator would; started again at the end of this block.
+        if (out->projector && out->screen && out->screen == dock->window()->screen()) {
+          controller->stop(id);
+          settle();
+        }
+        // The panel's window active first, as under an operator's click: macOS closes a menu that
+        // opens while its window is still being activated.
+        dock->window()->raise();
+        dock->window()->activateWindow();
+        for (int tries = 0; tries < 20 && QApplication::activeWindow() != dock->window(); ++tries)
+          settle();
         bool offered = false;
         bool headed = false;
         QTimer::singleShot(200, [&] {
