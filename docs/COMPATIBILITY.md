@@ -15,7 +15,7 @@ Aggiornamento: 3 dicembre 2026. La 2.3.0, come le versioni dalla 2.0.0, è stata
 
 ## Installazione Windows 33
 
-Il pacchetto segue l'architettura di OBS, non quella del PC. Su Windows ARM: OBS ARM64 nativo (pacchetto `Windows-arm64` di OBS) → `EasyMatrix-1.0.1-Windows-arm64.zip`; OBS x64 in emulazione (per esempio installato con l'installer `.exe`, che OBS distribuisce solo per x64) → `EasyMatrix-1.0.1-Windows-x64.zip`. In Gestione attività → Dettagli, la colonna **Architettura** di `obs64.exe` indica ARM64 o x64.
+Il pacchetto segue l'architettura di OBS, non quella del PC. Su Windows ARM: OBS ARM64 nativo (pacchetto `Windows-arm64` di OBS) → `EasyMatrix-2.3.0-Windows-arm64.zip`; OBS x64 in emulazione (per esempio installato con l'installer `.exe`, che OBS distribuisce solo per x64) → `EasyMatrix-2.3.0-Windows-x64.zip`. In Gestione attività → Dettagli, la colonna **Architettura** di `obs64.exe` indica ARM64 o x64.
 
 Layout nuovo: `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, con `data` accanto. Portable: `<OBS>\plugins\easy-matrix\easy-matrix.dll`. La vecchia installazione in `obs-plugins/64bit` è legacy; la documentazione OBS ne prevede la rimozione dal caricamento dalla 34. [Percorsi e struttura ufficiali](https://obsproject.com/kb/legacy-plugin-developer-info).
 
