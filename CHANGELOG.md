@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 — 3 dicembre 2026
+
+- **Comandi da remoto via obs-websocket** (quello di OBS, nessuna porta nuova), come in QuickOverlay e TimeManager 1.1.0: il vendor `EasyMatrix` offre `GetVersion`, `GetState`, `Prepare`, `Take`, `Discard`, `RecallPreset`, `Route` (anche su Follow Program), `RouteProgram`, `SetMode` e `SetFreeze` (il freeze dell'ultimo fotogramma su un'uscita o su un canvas), e l'evento `StateChanged` con lo stato completo (modo, uscite, ingressi, preset, colonna PGM), al massimo uno ogni 100 ms. Ogni richiesta fa quello che fa il clic nel pannello. Dettagli in `docs/INTEGRATION.md`. Chi ha la password di obs-websocket può mandare in onda uscite e preset.
+- **Codice stabile per ogni preset**, salvato con la collezione: resta uguale quando il preset viene salvato di nuovo, così un pulsante di Companion non si rompe. I preset salvati prima lo ricevono uguale a ogni apertura; le collezioni restano leggibili dalla 2.2.
+- Senza obs-websocket, o con il suo server spento, EasyMatrix funziona come prima.
+
 ## 2.2.2 — 2 dicembre 2026
 
 - **Multiview sopra la finestra di OBS**, non più sopra ogni finestra: «Sempre in primo piano» diventa **Sopra la finestra di OBS**. Il multiview resta sopra la finestra principale di OBS anche quando ci clicchi, e i dialoghi di OBS (proprietà, filtri, impostazioni) gli vanno sopra: prima potevano restare bloccati sotto. Su Windows è una finestra posseduta da quella di OBS; su macOS torna sopra la finestra di OBS subito dopo ogni clic su di essa (anche quando OBS è già attivo, caso che Qt non segnala), quando diventa la finestra principale e quando OBS torna l'applicazione attiva. A schermo intero su un altro schermo il multiview non ha niente di OBS sotto e resta una finestra normale: su Windows così non sparisce quando OBS è ridotto a icona.

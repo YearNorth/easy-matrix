@@ -13,6 +13,7 @@ Una matrice video per OBS Studio: manda scene e fonti su schermi e finestre indi
 - **Canvas**: più uscite che mostrano un'immagine sola (LED wall, proiettori affiancati), disposte in un editor visivo con la loro **area attiva**; nello stesso editor anche le uscite singole.
 - **Scene custom**: scene a livelli grandi quanto un canvas, con proporzioni reali, ritaglio, aggancio ai centri e allineamento.
 - **Multiview** configurabile: disposizione automatica o su griglia, canvas interi, Program e Preview di OBS, scene e fonti, VU, segnale, stato del sistema, orologio, riquadri leggeri.
+- **Comandi da remoto** via obs-websocket, che arriva con OBS: Bitfocus Companion o uno script possono instradare, richiamare i preset con un codice stabile, fare TAKE e Scarta, passare tra Diretta e Preview, fare il freeze e leggere lo stato ([richieste ed evento](docs/INTEGRATION.md)). Chi ha la password di obs-websocket può mandare in onda le uscite.
 - **Test pattern** e identificazione delle uscite per allineare gli schermi.
 - Etichette e mappature dell'impianto separate dalle collezioni di OBS; i dati non leggibili vengono conservati.
 - Italiano e inglese, secondo la lingua di OBS.

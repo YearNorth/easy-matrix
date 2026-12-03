@@ -74,6 +74,7 @@ public:
   // The title and the timer of the suite's other plugins (plan, 5.6).
   bool setPresetContent(const QString &name, const PresetContent &title, const PresetContent &timer);
   const Preset *preset(const QString &name) const;
+  const Preset *presetById(const QString &id) const; // By its stable id (Preset::id).
   bool isPresetActive(const QString &name) const;   // The routes on air are this preset.
   bool isPresetPrepared(const QString &name) const; // The next TAKE puts this preset on air.
 

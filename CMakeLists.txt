@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 YearNorth
 cmake_minimum_required(VERSION 3.24)
-project(easy-matrix VERSION 2.2.2 LANGUAGES CXX)
+project(easy-matrix VERSION 2.3.0 LANGUAGES CXX)
 # The newest OBS release this plugin has been verified on. Update it after testing a new one.
 set(EASY_MATRIX_TESTED_OBS "33.0.1")
 
@@ -124,7 +124,8 @@ foreach(_target matrix-config matrix-text matrix-panel matrix-load matrix-ui)
     target_compile_options(${_target} PRIVATE -Wall -Wextra -Wpedantic)
   endif()
 endforeach()
-add_library(easy-matrix MODULE src/plugin-main.cpp)
+add_library(easy-matrix MODULE src/plugin-main.cpp
+  src/obs-remote.cpp src/obs-remote.hpp src/obs-websocket-api.h)
 target_link_libraries(easy-matrix PRIVATE matrix-ui)
 set_target_properties(easy-matrix PROPERTIES PREFIX "")
 if(APPLE)

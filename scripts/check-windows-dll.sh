@@ -22,7 +22,7 @@ check() { if [ "$1" = 0 ]; then echo "PASS $2"; else echo "FAIL $2"; failed=1; f
 # grep -x: ARM64EC and ARM64X have other machine names and must not pass as ARM64.
 "$readobj" --file-headers "$dll" | awk '/^ *Machine: /{print $2}' | grep -qx "$machine" && r=0 || r=1; check $r "$arch DLL ($machine)"
 exports=$("$readobj" --coff-exports "$dll" | awk '/Name: /{print $2}')
-for entry in obs_module_load obs_module_unload obs_module_set_pointer obs_module_ver obs_module_name; do
+for entry in obs_module_load obs_module_post_load obs_module_unload obs_module_set_pointer obs_module_ver obs_module_name; do
   echo "$exports" | grep -qx "$entry" && r=0 || r=1; check $r "exports $entry"
 done
 # The version resource stores its strings in UTF-16LE.

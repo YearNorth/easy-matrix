@@ -49,7 +49,13 @@ struct Preset {
   Assignment program;
   PresetContent title; // QuickOverlay.
   PresetContent timer; // TimeManager.
+  // Stable, for remote controls (docs/INTEGRATION.md): the same through a save over it and every
+  // load. Made from the name (presetIdFor), so presets saved before 2.3.0, which have none, get the
+  // same one at every load until it is saved.
+  QString id;
 };
+// A preset's id from its name: a name-based UUID (version 5), always the same for the same name.
+QString presetIdFor(const QString &name);
 // The largest texture side the GPU backends accept. Beyond it Metal aborts the process.
 constexpr int maxSurfacePixels = 16384;
 // Where an output sits in a shared canvas, as the controller works it out for drawing. The

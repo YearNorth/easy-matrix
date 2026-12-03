@@ -3,6 +3,7 @@
 #include "about.hpp"
 #include "matrix-controller.hpp"
 #include "matrix-dock.hpp"
+#include "obs-remote.hpp"
 #include "obs-suite-link.hpp"
 #include "obs-video-engine.hpp"
 #include "text.hpp"
@@ -56,6 +57,8 @@ void event(obs_frontend_event type, void *)
     matrix::handleFrontendEvent(*controller, type);
     return;
   }
+  // Remote requests first, while obs-websocket is still loaded: none may reach a controller going away.
+  matrix::remote::shutdown(true);
   // All graphics callbacks and source references must die before libobs.
   controller->shutdown();
   obs_frontend_remove_save_callback(saveLoad, nullptr);
@@ -70,6 +73,8 @@ bool obs_module_load(void)
   controller = new matrix::MatrixController(new matrix::ObsVideoEngine);
   // QuickOverlay's titles and TimeManager's timers in the presets, when those plugins are there.
   controller->setSuiteLink(new matrix::ObsSuiteLink);
+  // Remote controls through obs-websocket: the vendor is registered in obs_module_post_load().
+  matrix::remote::install(controller);
   // The show is saved with the OBS scene collection.
   QObject::connect(controller, &matrix::MatrixController::configurationEdited, [] { store.markChanged(); });
   QObject::connect(controller, &matrix::MatrixController::configurationChanged, [] { obs_frontend_save(); });
@@ -94,8 +99,13 @@ bool obs_module_load(void)
   blog(LOG_INFO, "[EasyMatrix] " EASY_MATRIX_VERSION " loaded, texts in %s", qUtf8Printable(matrix::language()));
   return true;
 }
+void obs_module_post_load(void)
+{
+  matrix::remote::registerVendor();
+}
 void obs_module_unload(void)
 {
+  matrix::remote::shutdown(false);
   if (registered) {
     obs_frontend_remove_save_callback(saveLoad, nullptr);
     obs_frontend_remove_event_callback(event, nullptr);

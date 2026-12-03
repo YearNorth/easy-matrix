@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QRectF>
 #include <QSet>
+#include <QUuid>
 #include <QStringList>
 #include <algorithm>
 #include <cmath>
@@ -133,12 +134,18 @@ PresetContent readContent(const QJsonValue &value)
   return content;
 }
 } // namespace
+QString presetIdFor(const QString &name)
+{
+  // EasyMatrix's own namespace for preset ids: fixed, never to change.
+  static const QUuid space(QStringLiteral("6f2b8c4e-3d1a-4f7b-9c2e-8a5d1e0b7f43"));
+  return QUuid::createUuidV5(space, name).toString(QUuid::WithoutBraces);
+}
 QJsonObject Configuration::toJson() const
 {
   QJsonArray saved;
   for (const auto &p : presets)
   {
-    QJsonObject preset{{"name", p.name}, {"routes", writeRoutes(p.routes)}};
+    QJsonObject preset{{"id", p.id.isEmpty() ? presetIdFor(p.name) : p.id}, {"name", p.name}, {"routes", writeRoutes(p.routes)}};
     // Only when set: presets without a Program scene save as before.
     if (!p.program.sourceUuid.isEmpty())
       preset.insert("program", QJsonObject{{"sourceUuid", p.program.sourceUuid}, {"sourceName", p.program.sourceName}});
@@ -162,19 +169,24 @@ Configuration Configuration::fromJson(const QJsonObject &object)
   if (object.value("version").toInt() != 1)
     return result;
   result.routes = readRoutes(object.value("routes"));
-  QSet<QString> names;
+  QSet<QString> names, ids;
   for (const auto &entry : object.value("presets").toArray()) {
     const auto o = entry.toObject();
     const auto name = o.value("name").toString().trimmed();
     if (name.isEmpty() || names.contains(name))
       continue;
     names.insert(name);
-    Preset preset{name, readRoutes(o.value("routes")), {}, {}, {}};
+    Preset preset{name, readRoutes(o.value("routes")), {}, {}, {}, {}};
     const auto program = o.value("program").toObject();
     preset.program.sourceUuid = program.value("sourceUuid").toString();
     preset.program.sourceName = program.value("sourceName").toString().left(256);
     preset.title = readContent(o.value("title"));
     preset.timer = readContent(o.value("timer"));
+    // Saved before 2.3.0, damaged or twice: the one made from the name, unique as the name is.
+    preset.id = o.value("id").toString().trimmed().left(64);
+    if (preset.id.isEmpty() || ids.contains(preset.id))
+      preset.id = presetIdFor(name);
+    ids.insert(preset.id);
     result.presets.append(preset);
   }
   result.mappings = mappingsFromJson(object.value("mappings"));

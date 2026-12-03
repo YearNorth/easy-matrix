@@ -7,6 +7,7 @@ The plugin dynamically uses libobs and the OBS frontend API (OBS Project, GPL-2.
 OBS: https://github.com/obsproject/obs-studio/tree/33.0.1
 Qt dependencies: https://github.com/obsproject/obs-deps/releases/tag/2026-07-15
 SIMDe 0.8.2: https://github.com/simd-everywhere/simde/tree/v0.8.2
+obs-websocket 5.7.6 plugin API header (src/obs-websocket-api.h, GPL-2.0-or-later): https://github.com/obsproject/obs-websocket/blob/5.7.6/lib/obs-websocket-api.h
 
 SIMDe headers may contribute inline code through the OBS SDK. Their MIT notice follows:
 

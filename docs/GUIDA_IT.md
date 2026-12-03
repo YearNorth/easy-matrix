@@ -1,6 +1,6 @@
-# EasyMatrix 2.2 — guida utente
+# EasyMatrix 2.3 — guida utente
 
-Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.2.2, GPL-2.0-or-later.
+Plugin video per OBS Studio. EasyMatrix by YearNorth. Versione 2.3.0, GPL-2.0-or-later.
 
 EasyMatrix è **gratuito e open source**: lo scarichi dalle [release su GitHub](https://github.com/YearNorth/easy-matrix/releases/latest), lo usi, lo modifichi e lo ridistribuisci secondo la GPL. Funziona anche offline, senza account e senza attivazione; questo non rende offline le sorgenti OBS che richiedono la rete. Se ti è utile puoi sostenerne lo sviluppo con un pagamento facoltativo dalla [pagina di EasyMatrix](https://yearnorth.com/it/easymatrix) o con [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Conserva una copia della collezione da **Collezione scene → Esporta** e di `pl
 
 ## Installazione Mac
 
-1. Estrai `EasyMatrix-2.2.2-macOS-arm64.zip`.
+1. Estrai `EasyMatrix-2.3.0-macOS-arm64.zip`.
 2. In Finder apri **Vai → Vai alla cartella…** e inserisci `~/Library/Application Support/obs-studio/plugins/`.
 3. Crea `plugins` se manca e copia al suo interno `easy-matrix.plugin`, sostituendo la vecchia copia dopo averla conservata altrove.
 4. Riavvia OBS e apri **Pannelli / Docks → EasyMatrix**. Il pulsante **i** mostra la versione.
@@ -27,7 +27,7 @@ Questo rimuove la quarantena dal solo plugin e consente l'esecuzione di questo c
 
 ## Installazione Windows
 
-1. Estrai `EasyMatrix-2.2.2-Windows-x64.zip`, oppure `EasyMatrix-2.2.2-Windows-arm64.zip` per OBS ARM64 nativo.
+1. Estrai `EasyMatrix-2.3.0-Windows-x64.zip`, oppure `EasyMatrix-2.3.0-Windows-arm64.zip` per OBS ARM64 nativo.
 2. Apri `%ProgramData%\obs-studio\plugins\` da Esplora file, creando le cartelle mancanti.
 3. Copia la cartella `easy-matrix` al suo interno. Il risultato deve essere `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`. La sottocartella `data` è accanto alla DLL.
 4. Se aggiorni una vecchia versione installata in `C:\Program Files\obs-studio\obs-plugins\64bit\`, sposta **solo** `easy-matrix.dll` fuori da quella cartella, conservandola come backup. Rimuovi anche un'eventuale vecchia copia in `plugins\easy-matrix\bin\64bit\`. Possono servire permessi amministrativi.
@@ -41,8 +41,8 @@ La DLL non ha firma Authenticode. Non copiare DLL Qt o libobs da Internet o dall
 
 Su un PC Windows ARM scegli il pacchetto in base a come gira OBS:
 
-- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.2.2-Windows-arm64.zip`.
-- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.2.2-Windows-x64.zip`.
+- **OBS ARM64 nativo** (pacchetto `OBS-Studio-33.0.1-Windows-arm64.zip` di OBS): usa `EasyMatrix-2.3.0-Windows-arm64.zip`.
+- **OBS x64 in emulazione** (per esempio installato con l'installer `.exe`, disponibile solo per x64): usa `EasyMatrix-2.3.0-Windows-x64.zip`.
 
 Per verificarlo, con OBS aperto: **Gestione attività → Dettagli**, clic destro sull'intestazione delle colonne → **Seleziona colonne → Architettura**; la riga `obs64.exe` indica **ARM64** o **x64**. La DLL sbagliata non viene caricata e il pannello EasyMatrix non compare. I percorsi di installazione sono gli stessi per entrambi i pacchetti. La DLL ARM64 è stata collaudata in OBS 33.0.1 ARM64 nativo su Windows 11 ARM in macchina virtuale: vedi `COMPATIBILITY.md`.
 
@@ -90,6 +90,8 @@ Il multiview si apre dal pulsante dedicato, in finestra o fullscreen su uno sche
 Nel menu del multiview, **Sopra la finestra di OBS** tiene il multiview sopra la finestra principale di OBS, anche quando ci clicchi; i dialoghi di OBS (proprietà, filtri, impostazioni) e le altre applicazioni gli vanno sopra, come sopra OBS. Vale per il multiview in finestra o a schermo intero sullo schermo di OBS: su un altro schermo non ha niente di OBS sotto; è una scelta di questo computer, salvata con le mappature, e il multiview si riapre dove era.
 
 **Riquadri leggeri.** Scene, fonti e scene custom nel multiview sono disegnate una sola volta, in un'immagine ridotta, condivisa da tutti i riquadri, le finestre e l'anteprima dell'editor che le mostrano. Nel menu del multiview si scelgono la **frequenza** (piena, metà, un terzo, un quarto di quella di OBS: frazioni, così l'aggiornamento è regolare) e la **risoluzione** massima (270p, 360p, 540p, 720p, piena); di partenza metà e 540p, scelte di questo computer salvate con le mappature. La Preview di OBS si aggiorna sempre a ogni fotogramma; uscite, canvas e Program di OBS sono disegnati come sono, a piena frequenza. Ogni modifica è subito nel multiview; **Annulla** rimette tutto com'era. Le disposizioni si salvano con la collezione di scene; una fonte eliminata lascia il suo riquadro con la scritta «mancante». Vengono dal plugin MultiMonitor, che resta disponibile a parte per chi non usa EasyMatrix. Un multiview fullscreen occupa il proprio schermo: ferma la relativa uscita prima di aprirlo lì.
+
+**Comandi da remoto (obs-websocket).** Bitfocus Companion, uno script o un pannello di controllo possono comandare EasyMatrix attraverso **obs-websocket**, che arriva con OBS (Strumenti → Impostazioni del server WebSocket): instradare un ingresso su un'uscita, richiamare, preparare e mandare in onda un preset, TAKE e Scarta, passare tra Diretta e Preview, il freeze dell'ultimo fotogramma su un'uscita e la colonna PGM; e leggere uscite, ingressi, preset e che cosa è in onda e preparato. Ogni comando fa quello che fa il clic nel pannello. I preset si chiamano con un **codice stabile**, che non cambia salvandoli di nuovo: un pulsante di Companion resta valido. Le richieste e l'evento sono in [INTEGRATION.md](INTEGRATION.md). **Chi ha la password di obs-websocket può mandare in onda uscite e preset**: custodisci la password e usa obs-websocket solo su una rete fidata. Con il server WebSocket spento non arriva niente dall'esterno.
 
 ## Mappatura e display
 

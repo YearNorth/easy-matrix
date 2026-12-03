@@ -438,6 +438,34 @@ int main(int argc, char **argv)
               !json.value("presets").toArray()[1].toObject().contains("program") && back.toJson() == json,
               "A preset keeps its Program scene; one without saves as before");
     }
+    {
+      // Preset ids: saved, read back; presets saved before 2.3.0 (no id), repeated or damaged ids
+      // get the one made from the name, the same at every load.
+      Configuration show;
+      Preset first{"Apertura", {}};
+      first.id = "my-id";
+      show.presets = {first, Preset{"Chiusura", {}}};
+      const auto json = show.toJson();
+      const auto saved = json.value("presets").toArray();
+      require(saved[0].toObject().value("id").toString() == "my-id" &&
+                saved[1].toObject().value("id").toString() == presetIdFor("Chiusura"),
+              "Presets are saved with their id, or the one made from the name");
+      const auto back = Configuration::fromJson(json);
+      require(back.presets[0].id == "my-id" && back.presets[1].id == presetIdFor("Chiusura") && back.toJson() == json,
+              "Preset ids are read back as saved");
+      QJsonObject old = json;
+      QJsonArray presets;
+      presets.append(QJsonObject{{"name", "Apertura"}, {"routes", QJsonArray()}});
+      presets.append(QJsonObject{{"id", "same"}, {"name", "Uno"}, {"routes", QJsonArray()}});
+      presets.append(QJsonObject{{"id", "same"}, {"name", "Due"}, {"routes", QJsonArray()}});
+      presets.append(QJsonObject{{"id", 42}, {"name", "Tre"}, {"routes", QJsonArray()}});
+      old["presets"] = presets;
+      const auto a = Configuration::fromJson(old), b = Configuration::fromJson(old);
+      require(a.presets.size() == 4 && a.presets[0].id == presetIdFor("Apertura") && a.presets[1].id == "same" &&
+                a.presets[2].id == presetIdFor("Due") && a.presets[3].id == presetIdFor("Tre") &&
+                a.presets[0].id == b.presets[0].id,
+              "A preset without id, with a repeated or a wrong one gets the id made from its name, at every load");
+    }
     std::cout << checks << " configuration checks passed\n";
     return 0;
   } catch (const std::exception &e) {

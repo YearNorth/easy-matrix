@@ -102,6 +102,25 @@ int main(int argc, char **argv)
     require(!found, "Recalling an unknown preset reports it");
     model.savePreset("Apertura"); // Overwrites.
     require(model.presets().size() == 1, "Saving under an existing name overwrites");
+    {
+      // Stable ids, for remote controls: from the name, kept through a save over it.
+      const QString id = model.presets()[0].id;
+      require(!id.isEmpty() && id == presetIdFor("Apertura") && id != presetIdFor("apertura") && id.size() == 36,
+              "A preset's id is the UUID made from its name");
+      model.savePreset("Apertura");
+      require(model.presets()[0].id == id && model.presetById(id) == &model.presets()[0] && !model.presetById("nope") &&
+                !model.presetById(QString()), "Saving over a preset keeps its id; presets are found by id");
+      Configuration other = model.configuration();
+      other.presets[0].id = "kept-id";
+      Preset noId{"Senza id", {}};
+      other.presets.append(noId);
+      RoutingModel loaded;
+      loaded.load(other);
+      require(loaded.presets()[0].id == "kept-id" && loaded.presets()[1].id == presetIdFor("Senza id"),
+              "A loaded configuration keeps its ids and gives one to a preset without");
+      loaded.savePreset("Apertura");
+      require(loaded.presets()[0].id == "kept-id", "A saved id stays through a save over it, even if not made from the name");
+    }
 
     // A preset knows a screen that is absent: recall creates it, black if the preset says so.
     Preset withAbsent{"Con assente", {model.find("screen-A")->assignment}};

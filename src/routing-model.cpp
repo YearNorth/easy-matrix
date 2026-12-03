@@ -148,10 +148,12 @@ bool RoutingModel::savePreset(const QString &name)
   const auto trimmed = name.trimmed();
   if (trimmed.isEmpty())
     return false;
-  Preset next{trimmed, {}, {}, {}, {}};
+  Preset next{trimmed, {}, {}, {}, {}, {}};
   for (const auto &o : outputs_)
     next.routes.append(RoutingModel::next(*o));
   const auto p = std::find_if(presets_.begin(), presets_.end(), [&](const Preset &p) { return p.name == trimmed; });
+  // Saved over: the same preset, the same id.
+  next.id = p == presets_.end() || p->id.isEmpty() ? presetIdFor(trimmed) : p->id;
   if (p == presets_.end())
     presets_.append(next);
   else
@@ -212,6 +214,13 @@ bool RoutingModel::setPresetContent(const QString &name, const PresetContent &ti
   p->title = title;
   p->timer = timer;
   return true;
+}
+const Preset *RoutingModel::presetById(const QString &id) const
+{
+  if (id.isEmpty())
+    return nullptr;
+  const auto p = std::find_if(presets_.begin(), presets_.end(), [&](const Preset &p) { return p.id == id; });
+  return p == presets_.end() ? nullptr : &*p;
 }
 const Preset *RoutingModel::preset(const QString &name) const
 {
@@ -295,6 +304,9 @@ void RoutingModel::load(const Configuration &config)
     o.assignment = assignment;
   }
   presets_ = config.presets;
+  for (auto &p : presets_) // A configuration not read from JSON (the laboratory, a test).
+    if (p.id.isEmpty())
+      p.id = presetIdFor(p.name);
   viewMode_ = config.viewMode;
   presetLayout_ = config.presetLayout;
   outputsExpanded_ = config.outputsExpanded;

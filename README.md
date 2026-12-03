@@ -13,6 +13,7 @@ A video matrix for OBS Studio: send scenes and sources to independent screens an
 - **Canvases**: several outputs showing one picture (LED walls, side-by-side projectors), arranged in a visual editor with their **active area**; single outputs are set up in the same editor.
 - **Custom scenes**: layered scenes as large as a canvas, in real proportions, with crop, snapping to centres and alignment.
 - **Configurable multiview**: automatic or grid layout, whole canvases, OBS Program and Preview, scenes and sources, VU, signal, system status, clock, light tiles.
+- **Remote control** through obs-websocket, which comes with OBS: Bitfocus Companion or a script can route, recall presets by a stable id, TAKE, Discard, switch Direct/Preview, freeze and read the state ([requests and event](docs/INTEGRATION.md)). Whoever has the obs-websocket password can put outputs on air.
 - **Test patterns** and output identification to line up the screens.
 - Venue labels and mappings kept apart from OBS scene collections; unreadable data is preserved.
 - English and Italian, following the OBS language.
