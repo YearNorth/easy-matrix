@@ -8,7 +8,9 @@ struct KeepAbove::Native {};
 void placeAbove(QWindow *, QWindow *) {}
 KeepAbove::KeepAbove(QWindow *, QWindow *) {}
 KeepAbove::~KeepAbove() = default;
+void KeepAbove::update() {}
 int frontToBack(QWindow *) { return -1; }
-void clickInFront(QWindow *) {}
+void clickInFront(QWindow *, bool) {}
+bool isChildOf(QWindow *, QWindow *) { return false; }
 void activateApplication() {}
 } // namespace matrix::windoworder

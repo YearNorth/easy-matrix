@@ -1,6 +1,6 @@
 # EasyMatrix · compatibilità / compatibility
 
-Versione / version 2.3.0 · 4 dicembre 2026
+Versione / version 2.3.1 · 4 dicembre 2026
 
 OBS di riferimento / reference OBS: **33.0.1, Qt 6.11.1 ([release](https://github.com/obsproject/obs-studio/releases/tag/33.0.1))**.
 
@@ -10,9 +10,9 @@ Livelli di prova / test levels: **provato su hardware** (macchina vera, prodotto
 
 | Sistema / System | Pacchetto / Package | Prova / Tested | Note / Notes |
 | --- | --- | --- | --- |
-| macOS 13+ Apple Silicon, OBS 33.0.1 arm64 | `EasyMatrix-2.3.0-macOS-arm64.zip` | **provato su hardware** / **tried on hardware** | Laboratorio completo su macOS 26.4, Apple M5, OpenGL e Metal (329 controlli), e uso in OBS. / Full lab on macOS 26.4, Apple M5, OpenGL and Metal (329 checks), and use in OBS. |
-| Windows 10/11 x64, OBS 33.0.1 x64 | `EasyMatrix-2.3.0-Windows-x64.zip` | **provato su hardware** / **tried on hardware** | Provato dall'autore su un PC Windows x64 con OBS 33.0.1, nessun problema (dicembre 2026). / Tried by the author on a Windows x64 PC with OBS 33.0.1, no problems (December 2026). Laboratorio Direct3D 11 anche su Windows 11 ARM con OBS x64 in emulazione; importazioni della DLL verificate contro OBS 33.0.1. / Direct3D 11 lab also on Windows 11 ARM with OBS x64 in emulation; DLL imports checked against OBS 33.0.1. |
-| Windows 11 ARM, OBS 33.0.1 ARM64 nativo / native | `EasyMatrix-2.3.0-Windows-arm64.zip` | **provato in emulazione** / **tried in emulation** | Provato in OBS 33.0.1 ARM64 su Windows 11 ARM in macchina virtuale; non equivale a un PC Windows ARM. / Tried in OBS 33.0.1 ARM64 on Windows 11 ARM in a virtual machine; not the same as a Windows ARM PC. |
+| macOS 13+ Apple Silicon, OBS 33.0.1 arm64 | `EasyMatrix-2.3.1-macOS-arm64.zip` | **provato su hardware** / **tried on hardware** | Laboratorio completo su macOS 26.4, Apple M5, OpenGL e Metal (332 controlli), e uso in OBS; il multiview agganciato a OBS provato in OBS dall'autore il 4 dicembre 2026. / Full lab on macOS 26.4, Apple M5, OpenGL and Metal (332 checks), and use in OBS; the multiview tied to OBS tried in OBS by the author on 4 December 2026. |
+| Windows 10/11 x64, OBS 33.0.1 x64 | `EasyMatrix-2.3.1-Windows-x64.zip` | **verifica statica** / **static check** | La 2.3.1 cambia solo il multiview su macOS e non è provata su un PC; la 2.3.0 è stata provata dall'autore su un PC Windows x64 con OBS 33.0.1, nessun problema (dicembre 2026). Importazioni della DLL verificate contro OBS 33.0.1. / 2.3.1 only changes the multiview on macOS and is not tried on a PC; 2.3.0 was tried by the author on a Windows x64 PC with OBS 33.0.1, no problems (December 2026). DLL imports checked against OBS 33.0.1. |
+| Windows 11 ARM, OBS 33.0.1 ARM64 nativo / native | `EasyMatrix-2.3.1-Windows-arm64.zip` | **verifica statica** / **static check** | La 2.3.1 non è provata; la 2.3.0 è stata provata in OBS 33.0.1 ARM64 su Windows 11 ARM in macchina virtuale. Importazioni della DLL verificate contro OBS 33.0.1. / 2.3.1 is not tried; 2.3.0 was tried in OBS 33.0.1 ARM64 on Windows 11 ARM in a virtual machine. DLL imports checked against OBS 33.0.1. |
 | Mac Intel, Linux | — | — | Nessun pacchetto. / No package. |
 
 ## Funzioni provate a parte / Features tried separately
@@ -35,7 +35,7 @@ Livelli di prova / test levels: **provato su hardware** (macchina vera, prodotto
 
 ### Installazione Windows
 
-Il pacchetto segue l'architettura di OBS, non quella del PC. Su Windows ARM: OBS ARM64 nativo (pacchetto `Windows-arm64` di OBS) → `EasyMatrix-2.3.0-Windows-arm64.zip`; OBS x64 in emulazione (per esempio installato con l'installer `.exe`, che OBS distribuisce solo per x64) → `EasyMatrix-2.3.0-Windows-x64.zip`. In Gestione attività → Dettagli, la colonna **Architettura** di `obs64.exe` indica ARM64 o x64.
+Il pacchetto segue l'architettura di OBS, non quella del PC. Su Windows ARM: OBS ARM64 nativo (pacchetto `Windows-arm64` di OBS) → `EasyMatrix-2.3.1-Windows-arm64.zip`; OBS x64 in emulazione (per esempio installato con l'installer `.exe`, che OBS distribuisce solo per x64) → `EasyMatrix-2.3.1-Windows-x64.zip`. In Gestione attività → Dettagli, la colonna **Architettura** di `obs64.exe` indica ARM64 o x64.
 
 Layout nuovo: `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, con `data` accanto. Portable: `<OBS>\plugins\easy-matrix\easy-matrix.dll`. La vecchia installazione in `obs-plugins/64bit` è legacy; la documentazione OBS ne prevede la rimozione dal caricamento dalla 34. [Percorsi e struttura ufficiali](https://obsproject.com/kb/legacy-plugin-developer-info).
 

@@ -2394,6 +2394,39 @@ int main(int argc, char **argv)
                 settle();
                 check(view && overObs(view->windowHandle(), obsWindow.windowHandle()),
                   "A click on OBS's window, already active: the multiview goes back over it");
+                // macOS: on OBS's screen, as a window, the multiview is a child of OBS's window, so
+                // macOS orders the two together and nothing ever shows OBS's over it.
+#ifdef Q_OS_MACOS
+                const bool tieExpected = true;
+#else
+                const bool tieExpected = false;
+#endif
+                const auto tied = [&] { return matrix::windoworder::isChildOf(view->windowHandle(), obsWindow.windowHandle()); };
+                matrix::windoworder::clickInFront(obsWindow.windowHandle(), true);
+                settle();
+                check(view && overObs(view->windowHandle(), obsWindow.windowHandle()) && tied() == tieExpected,
+                  "A click inside OBS's window: the multiview stays over it, tied to it on its screen (macOS)");
+                // The multiview the key window, then a click on OBS's: the window server orders OBS's
+                // window in front before the application sees the click; tied, the multiview comes too.
+                view->activateWindow();
+                settle();
+                pause(300);
+                matrix::windoworder::clickInFront(obsWindow.windowHandle(), true);
+                obsWindow.activateWindow();
+                settle();
+                check(view && overObs(view->windowHandle(), obsWindow.windowHandle()) && tied() == tieExpected,
+                  "The multiview active, a click on OBS's window: it stays over it");
+                {
+                  // Tied, the multiview still moves on its own: OBS's window stays where it is.
+                  const QPoint obsAt = obsWindow.pos(), viewAt = view->pos();
+                  view->move(viewAt + QPoint(40, 30));
+                  settle();
+                  pause(200);
+                  const bool movedAlone = view->pos() == viewAt + QPoint(40, 30) && obsWindow.pos() == obsAt;
+                  view->move(viewAt);
+                  settle();
+                  check(movedAlone && tied() == tieExpected, "The multiview moved on its own: OBS's window stays, the multiview stays tied");
+                }
                 QDialog properties(&obsWindow);
                 properties.setWindowTitle(QStringLiteral("Proprietà (lab)"));
                 properties.resize(300, 200);
@@ -2408,6 +2441,10 @@ int main(int argc, char **argv)
                   // and on Windows an owned window would hide when OBS is minimised.
                   auto *same = engine->createMultiview(obsWindow.screen(), true);
                   const bool sameOwned = same->windowHandle()->transientParent() == obsWindow.windowHandle();
+                  settle();
+                  pause(200);
+                  // Covering the screen it is not tied: it must not move with OBS's window.
+                  const bool sameFree = !matrix::windoworder::isChildOf(same->windowHandle(), obsWindow.windowHandle());
                   delete same;
                   QScreen *other = nullptr;
                   for (auto *screen : QGuiApplication::screens())
@@ -2419,7 +2456,7 @@ int main(int argc, char **argv)
                     otherFree = !apart->windowHandle()->transientParent();
                     delete apart;
                   }
-                  check(sameOwned && otherFree, other ? "Fullscreen: over OBS on its screen, an ordinary window on another screen"
+                  check(sameOwned && sameFree && otherFree, other ? "Fullscreen: over OBS on its screen, an ordinary window on another screen"
                                                       : "Fullscreen on OBS's screen: over OBS (one screen here: another screen not checked)");
                 }
                 controller->setMultiviewOnTop(false);

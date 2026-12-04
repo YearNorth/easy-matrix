@@ -1,6 +1,6 @@
 # EasyMatrix 2.3 — user guide
 
-Independent video routing for OBS Studio. EasyMatrix by YearNorth. Version 2.3.0, GPL-2.0-or-later.
+Independent video routing for OBS Studio. EasyMatrix by YearNorth. Version 2.3.1, GPL-2.0-or-later.
 
 EasyMatrix is **free and open source**: download it from the [GitHub releases](https://github.com/YearNorth/easy-matrix/releases/latest), use, modify and redistribute it under the GPL. It works offline, with no account and no activation; OBS sources that need the network still do. If you find it useful, you can support its development with an optional payment on the [EasyMatrix page](https://yearnorth.com/en/easymatrix) or with [Buy Me a Coffee](https://buymeacoffee.com/yearnorth).
 
@@ -12,7 +12,7 @@ Before upgrading, export your scene collection and back up `plugin_config/easy-m
 
 ## macOS installation
 
-Extract `EasyMatrix-2.3.0-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
+Extract `EasyMatrix-2.3.1-macOS-arm64.zip`. In Finder, use **Go → Go to Folder…** to open `~/Library/Application Support/obs-studio/plugins/`. Create the directory if needed and copy `easy-matrix.plugin` into it. Back up any previous copy elsewhere. Restart OBS and open **Docks → EasyMatrix**. The **i** button shows the version.
 
 The standard package is **ad hoc signed and is not Apple notarized**. If macOS blocks it, verify the download's origin and checksum, then use **System Settings → Privacy & Security → Open Anyway**, if available. You can explicitly authorize just this copy with OBS closed:
 
@@ -24,7 +24,7 @@ This removes quarantine from this plugin and allows this unnotarized code to exe
 
 ## Windows installation
 
-Extract `EasyMatrix-2.3.0-Windows-x64.zip`, or `EasyMatrix-2.3.0-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
+Extract `EasyMatrix-2.3.1-Windows-x64.zip`, or `EasyMatrix-2.3.1-Windows-arm64.zip` for native ARM64 OBS. Copy its `easy-matrix` directory into `%ProgramData%\obs-studio\plugins\`, creating missing directories. The DLL must end up at `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, next to the `data` directory. Administrative permissions may be required.
 
 When upgrading older packages, move **only** the old `easy-matrix.dll` out of `C:\Program Files\obs-studio\obs-plugins\64bit\`, or out of the old `plugins\easy-matrix\bin\64bit\` directory, and keep it as a backup. Restart OBS and open **Docks → EasyMatrix**.
 
@@ -34,8 +34,8 @@ For **portable OBS**, use `<OBS directory>\plugins\easy-matrix\easy-matrix.dll` 
 
 On a Windows ARM PC, pick the package that matches how OBS runs:
 
-- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.3.0-Windows-arm64.zip`.
-- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.3.0-Windows-x64.zip`.
+- **Native ARM64 OBS** (OBS's `OBS-Studio-33.0.1-Windows-arm64.zip` package): use `EasyMatrix-2.3.1-Windows-arm64.zip`.
+- **x64 OBS under emulation** (for example installed with the `.exe` installer, which is x64 only): use `EasyMatrix-2.3.1-Windows-x64.zip`.
 
 To check, with OBS running: **Task Manager → Details**, right-click the column header → **Select columns → Architecture**; the `obs64.exe` row reads **ARM64** or **x64**. The wrong DLL is not loaded and the EasyMatrix dock does not appear. Both packages install to the same paths. The ARM64 DLL has been tested in native ARM64 OBS 33.0.1 on Windows 11 ARM in a virtual machine: see `COMPATIBILITY.md`.
 
@@ -80,7 +80,7 @@ The multiview button opens a window or uses a free physical screen. It shows out
 - **System status**: real and expected frame rate, render time, late and skipped frames, OBS's CPU and memory, the GPU and the dropped frames of each active output (streaming, recording, replay, virtual camera), each with a green, orange or red dot judged on the last 5 seconds. Where the system does not tell the GPU, "n/a".
 - **Clock**: this computer's time, large, with the date.
 
-In the multiview menu, **Above OBS's window** keeps the multiview above OBS's main window, also when you click it; OBS's dialogs (properties, filters, settings) and other applications go over it, as over OBS. It applies to the multiview in a window or fullscreen on OBS's screen: on another screen nothing of OBS's is under it; it is this computer's choice, saved with the mappings, and the multiview opens again where it was.
+In the multiview menu, **Above OBS's window** keeps the multiview above OBS's main window, also when you click it; OBS's dialogs (properties, filters, settings) and other applications go over it, as over OBS. It applies to the multiview in a window or fullscreen on OBS's screen: on another screen nothing of OBS's is under it; it is this computer's choice, saved with the mappings, and the multiview opens again where it was. On macOS, in a window on OBS's screen, the multiview is tied to OBS's window: it does not vanish even for a moment when you click in OBS, and it moves and minimizes with it; you can still move it on its own, and on another screen, or fullscreen, it is free again.
 
 **Light tiles.** Scenes, sources and custom scenes in the multiview are drawn once, into a smaller picture shared by every tile, window and editor preview showing them. In the multiview menu choose the **rate** (full, half, a third, a quarter of OBS's: fractions, so updates are regular) and the maximum **resolution** (270p, 360p, 540p, 720p, full); half and 540p at first, this computer's choices kept with the mappings. OBS Preview always updates every frame; outputs, canvases and OBS Program are drawn as they are, at full rate. Every change is on the multiview at once; **Cancel** puts everything back. Layouts are saved with the scene collection; a deleted source leaves its tile marked "missing". They come from the MultiMonitor plugin, which stays available on its own for those who do not use EasyMatrix. Stop the output on a screen before using that screen for fullscreen multiview.
 

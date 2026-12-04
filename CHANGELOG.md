@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1 — 4 dicembre 2026
+
+- **Multiview senza sfarfallio sopra OBS su macOS.** Con **Sopra la finestra di OBS**, a ogni clic nella finestra di OBS (per esempio nella matrice) il multiview spariva per un fotogramma: macOS portava davanti OBS ed EasyMatrix lo rimetteva sopra solo dopo. Ora, in finestra sullo stesso schermo di OBS, il multiview è agganciato alla finestra di OBS e macOS li porta davanti insieme: nessun lampo, anche al primo clic dopo il multiview e alla chiusura delle Impostazioni. Agganciato, il multiview si sposta e si riduce a icona insieme alla finestra di OBS, e si può sempre spostare da solo. Su un altro schermo, o a schermo intero, resta libero come prima. Windows non cambia: lì il sistema lo teneva già sopra OBS. Provato in OBS sul Mac.
+
 ## 2.3.0 — 3 dicembre 2026
 
 - **Comandi da remoto via obs-websocket** (quello di OBS, nessuna porta nuova), come in QuickOverlay e TimeManager 1.1.0: il vendor `EasyMatrix` offre `GetVersion`, `GetState`, `Prepare`, `Take`, `Discard`, `RecallPreset`, `Route` (anche su Follow Program), `RouteProgram`, `SetMode` e `SetFreeze` (il freeze dell'ultimo fotogramma su un'uscita o su un canvas), e l'evento `StateChanged` con lo stato completo (modo, uscite, ingressi, preset, colonna PGM), al massimo uno ogni 100 ms. Ogni richiesta fa quello che fa il clic nel pannello. Dettagli in `docs/INTEGRATION.md`. Chi ha la password di obs-websocket può mandare in onda uscite e preset.

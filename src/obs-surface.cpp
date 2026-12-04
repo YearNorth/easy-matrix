@@ -514,8 +514,8 @@ Multiview::Multiview(QScreen *screen, QWidget *above)
   // Windows: an owned window. The system keeps it over its owner, OBS's main window, and under
   // the windows OBS opens afterwards (its dialogs); Qt sets the owner every time it is shown.
   windowHandle()->setTransientParent(above_->windowHandle());
-  // macOS has no owned windows (a child window would move with OBS's): put it back over OBS's
-  // main window whenever that window comes in front.
+  // macOS has no owned windows: on OBS's screen a child of OBS's main window (it moves with it),
+  // elsewhere put back over it whenever that window comes in front (window-order.hpp).
   keeper_ = std::make_unique<windoworder::KeepAbove>(windowHandle(), above_->windowHandle());
 }
 void Multiview::showEvent(QShowEvent *event)
@@ -525,8 +525,11 @@ void Multiview::showEvent(QShowEvent *event)
 }
 void Multiview::stayAbove()
 {
-  if (above_)
-    windoworder::placeAbove(windowHandle(), above_->windowHandle());
+  if (!above_)
+    return;
+  windoworder::placeAbove(windowHandle(), above_->windowHandle());
+  if (keeper_)
+    keeper_->update();
 }
 MultiviewPreview::MultiviewPreview(QWidget *parent) : RenderSurface(std::make_shared<RenderBus>(), parent)
 {
