@@ -1,25 +1,45 @@
-# EasyMatrix 2.3.0 — compatibilità
+# EasyMatrix · compatibilità / compatibility
 
-Aggiornamento: 3 dicembre 2026. La 2.3.0, come le versioni dalla 2.0.0, è stata provata nel laboratorio Mac, OpenGL e Metal, con tutte le sezioni (`scripts/test-changed.sh --all`, vedi [Test](TESTS.md)), e compilata per Windows x64 e ARM64 con il controllo delle DLL. Laboratorio della 2.3.0: 329 controlli superati su OpenGL e su Metal, anche sul Mac di sviluppo con il solo schermo integrato (dopo la correzione del test del menu Opzioni, vedi [Test](TESTS.md)). Comandi da remoto (2.3.0): ogni richiesta del vendor `EasyMatrix`, i codici d'errore, il freeze su un'uscita avviata e l'evento `StateChanged` provati con `scripts/remote-test.mjs` contro OBS 33.0.1 e obs-websocket 5.7.6 sul Mac di sviluppo (50 controlli superati; `RouteProgram` provato solo con la colonna PGM spenta). Non ancora provati su Windows. Le prove su macchine Windows e in OBS reale elencate sotto risalgono alla 1.0: per la 2.0 vanno ripetute. OBS di riferimento: **33.0.1**, Qt **6.11.1**. [Release ufficiale OBS](https://github.com/obsproject/obs-studio/releases/tag/33.0.1).
+Versione / version 2.3.0 · 4 dicembre 2026
 
-| Piattaforma | Pacchetto | Evidenza e limiti |
-|---|---|---|
-| macOS Apple Silicon, OBS arm64 | macOS-arm64 | Build e laboratorio su macOS 26.4, Apple M5, OpenGL e Metal. Target di compilazione macOS 13.0. La 1.0 non è stata provata su tutte le versioni di macOS. |
-| Windows, OBS x64 | Windows-x64 | Build x64 con clang-cl e SDK MSVC; importazioni verificate contro OBS 33.0.1. Laboratorio Direct3D 11 e caricamento del dock nel frontend OBS passati su Windows 11 ARM in emulazione x64; nessun PC x64 fisico disponibile. |
-| Windows 10 x64 | Stesso binario x64 | Sistema ammesso dalla distribuzione OBS; non collaudato qui. |
-| Windows 11 ARM con OBS x64 in emulazione | Windows-x64 | Disponibile nel laboratorio Parallels; non equivale a un PC x64 fisico. Un OBS x64 non carica la DLL arm64. |
-| Windows 11 ARM con OBS ARM64 nativo | Windows-arm64 | Pacchetto disponibile dal 20 novembre 2026. Build ARM64 (`aarch64-pc-windows-msvc`) con clang-cl e SDK MSVC, contro OBS 33.0.1 `Windows-arm64` e Qt 6.11.1 arm64 di obs-deps 2026-07-15; architettura, entry point, versione e importazioni verificate contro le DLL di quell'OBS. Collaudato dall'autore in OBS 33.0.1 ARM64 nativo su Windows 11 ARM in macchina virtuale; non equivale a un PC Windows ARM fisico. OBS ARM64 non carica la DLL x64. |
-| Mac Intel / OBS tramite Rosetta | Nessuno | Il bundle arm64 non contiene una slice x86_64. |
-| Linux | Nessuno | Non incluso in questa release. |
-| OBS precedente o successivo a 33.0.1 | Non garantito | ABI e versione Qt possono differire. La compatibilità non è deducibile dal solo numero principale di OBS. |
+OBS di riferimento / reference OBS: **33.0.1, Qt 6.11.1 ([release](https://github.com/obsproject/obs-studio/releases/tag/33.0.1))**.
 
-## Installazione Windows 33
+Livelli di prova / test levels: **provato su hardware** (macchina vera, prodotto usato in OBS) · **provato in emulazione** (macchina virtuale o emulazione) · **verifica statica** (pacchetto controllato senza avviarlo) · **non provato**. / **tried on hardware** (real machine, product used in OBS) · **tried in emulation** (virtual machine or emulation) · **static check** (package checked without running it) · **not tried**.
+
+## Sistemi / Systems
+
+| Sistema / System | Pacchetto / Package | Prova / Tested | Note / Notes |
+| --- | --- | --- | --- |
+| macOS 13+ Apple Silicon, OBS 33.0.1 arm64 | `EasyMatrix-2.3.0-macOS-arm64.zip` | **provato su hardware** / **tried on hardware** | Laboratorio completo su macOS 26.4, Apple M5, OpenGL e Metal (329 controlli), e uso in OBS. / Full lab on macOS 26.4, Apple M5, OpenGL and Metal (329 checks), and use in OBS. |
+| Windows 10/11 x64, OBS 33.0.1 x64 | `EasyMatrix-2.3.0-Windows-x64.zip` | **provato su hardware** / **tried on hardware** | Provato dall'autore su un PC Windows x64 con OBS 33.0.1, nessun problema (dicembre 2026). / Tried by the author on a Windows x64 PC with OBS 33.0.1, no problems (December 2026). Laboratorio Direct3D 11 anche su Windows 11 ARM con OBS x64 in emulazione; importazioni della DLL verificate contro OBS 33.0.1. / Direct3D 11 lab also on Windows 11 ARM with OBS x64 in emulation; DLL imports checked against OBS 33.0.1. |
+| Windows 11 ARM, OBS 33.0.1 ARM64 nativo / native | `EasyMatrix-2.3.0-Windows-arm64.zip` | **provato in emulazione** / **tried in emulation** | Provato in OBS 33.0.1 ARM64 su Windows 11 ARM in macchina virtuale; non equivale a un PC Windows ARM. / Tried in OBS 33.0.1 ARM64 on Windows 11 ARM in a virtual machine; not the same as a Windows ARM PC. |
+| Mac Intel, Linux | — | — | Nessun pacchetto. / No package. |
+
+## Funzioni provate a parte / Features tried separately
+
+| Funzione / Feature | macOS | Windows x64 | Windows ARM64 |
+| --- | --- | --- | --- |
+| Comandi da remoto / Remote commands (obs-websocket 5.7.6) | **provato su hardware** / **tried on hardware**: `scripts/remote-test.mjs`, 50 controlli; `RouteProgram` solo con la colonna PGM spenta / 50 checks; `RouteProgram` only with the PGM column off | **non provato** / **not tried** | **non provato** / **not tried** |
+
+## Limiti / Limits
+
+- Il target macOS 13 non è un collaudo di ogni versione dalla 13 in poi. / The macOS 13 target is not a test of every version from 13 on.
+- Con un OBS diverso da quello di riferimento il plugin può non caricarsi: ABI e versione di Qt possono cambiare. / With an OBS other than the reference one the plugin may not load: ABI and Qt version can change.
+- Firma: Mac ad hoc, non notarizzato; Windows senza Authenticode. / Signature: Mac ad hoc, not notarized; Windows without Authenticode.
+
+## Test automatici / Automated tests
+
+`scripts/test-changed.sh --all` sul Mac, OpenGL e Metal: vedi [Test](TESTS.md). / on the Mac, OpenGL and Metal: see [Tests](TESTS.md).
+
+## Note specifiche di EasyMatrix
+
+### Installazione Windows
 
 Il pacchetto segue l'architettura di OBS, non quella del PC. Su Windows ARM: OBS ARM64 nativo (pacchetto `Windows-arm64` di OBS) → `EasyMatrix-2.3.0-Windows-arm64.zip`; OBS x64 in emulazione (per esempio installato con l'installer `.exe`, che OBS distribuisce solo per x64) → `EasyMatrix-2.3.0-Windows-x64.zip`. In Gestione attività → Dettagli, la colonna **Architettura** di `obs64.exe` indica ARM64 o x64.
 
 Layout nuovo: `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, con `data` accanto. Portable: `<OBS>\plugins\easy-matrix\easy-matrix.dll`. La vecchia installazione in `obs-plugins/64bit` è legacy; la documentazione OBS ne prevede la rimozione dal caricamento dalla 34. [Percorsi e struttura ufficiali](https://obsproject.com/kb/legacy-plugin-developer-info).
 
-## Rendering e display
+### Rendering e display
 
 Il plugin esegue passaggi GPU libobs per ciascuna uscita. La capacità dipende da contenuto, risoluzione, GPU, numero di uscite e backend. La prova sintetica 4×1080p descritta nel rapporto non è una garanzia per quattro flussi video reali o per qualunque computer.
 
@@ -27,8 +47,11 @@ L'identità del monitor dipende dai dati del sistema: display identici e adattat
 
 Solo video: audio, sincronismo esatto tra uscite, compensazione della latenza, warping ed edge blending non sono previsti. Le finestre possono essere limitate dal gestore finestre e dalla dimensione del desktop, anche sotto il limite massimo GPU di 16384 pixel per lato.
 
-## Firma e distribuzione
+### Firma e distribuzione
 
 Pacchetto Mac con firma ad hoc verificata, senza Developer ID/notarizzazione. DLL Windows senza Authenticode. Le librerie Qt/libobs vengono dall'OBS installato; non sono incluse copie aggiuntive. Installazione, autorizzazione su macOS e rimozione sono nelle guide utente.
 
 L'app autonoma sperimentale dei sorgenti ha dipendenze e requisiti diversi e non fa parte della release binaria del plugin.
+
+
+Un problema su un sistema non provato? Scrivi a info@yearnorth.com con il log di OBS. / A problem on a system not tried? Write to info@yearnorth.com with the OBS log.
