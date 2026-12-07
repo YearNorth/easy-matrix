@@ -9,6 +9,7 @@
 #include <QSize>
 #include <QString>
 #include <QVector>
+#include <array>
 
 namespace matrix {
 struct Assignment {
@@ -18,8 +19,8 @@ struct Assignment {
   QString sourceName;
   bool black = false;
 };
-// A title of QuickOverlay or a timer of TimeManager that goes on air with the preset's TAKE
-// (plan, 5.6). Ticked or not: nothing ticked, nothing goes on air. It points to the item by its
+// A title of QuickOverlay, a timer of TimeManager or a cue of CuePlayer that goes on air with the
+// preset's TAKE (plan, 5.6). Ticked or not: nothing ticked, nothing goes on air. It points to the item by its
 // stable id, never copies it.
 struct PresetContent {
   QString id;   // The item's stable id in its plugin; empty: not ticked.
@@ -27,17 +28,28 @@ struct PresetContent {
   bool isSet() const { return !id.isEmpty(); }
   bool operator==(const PresetContent &o) const { return id == o.id && name == o.name; }
 };
-// The suite's other plugins as the presets see them: QuickOverlay's titles, TimeManager's timers.
-enum class SuiteContent { Title, Timer };
+// The suite's other plugins as the presets see them: QuickOverlay's titles, TimeManager's timers,
+// CuePlayer's cues. Every kind is handled the same way: loop over suiteContents, never assume two.
+enum class SuiteContent { Title, Timer, Cue };
+inline constexpr std::array<SuiteContent, 3> suiteContents{SuiteContent::Title, SuiteContent::Timer, SuiteContent::Cue};
+// The plugin that has that kind: QuickOverlay, TimeManager, CuePlayer.
+QString suitePluginName(SuiteContent kind);
+// The key a preset saves it under: "title", "timer", "cue".
+const char *contentKey(SuiteContent kind);
+// One per kind, in suiteContents' order: what a preset is saved with.
+using PresetContents = std::array<PresetContent, 3>;
 struct SuiteItem {
   QString id;   // Stable: it stays when the item is renamed or moved.
   QString name; // What the plugin's panel shows.
+  bool missing = false; // There, but it cannot go on air: a cue whose file is not there.
 };
 struct SuiteState {
   bool present = false; // The plugin is loaded and speaks the interface (version 1 or later).
   QVector<SuiteItem> items;
   QString ready, onAir; // Item ids; empty: none.
   const SuiteItem *item(const QString &id) const;
+  // The item can go on air: the plugin is there, the item too, and nothing it needs is missing.
+  bool usable(const QString &id) const;
 };
 // The plugin's state, from the JSON its *_state call returns (docs/INTEGRATION.md of each plugin).
 SuiteState suiteStateFromJson(SuiteContent kind, const QByteArray &json);
@@ -49,6 +61,9 @@ struct Preset {
   Assignment program;
   PresetContent title; // QuickOverlay.
   PresetContent timer; // TimeManager.
+  PresetContent cue;   // CuePlayer.
+  PresetContent &content(SuiteContent kind);
+  const PresetContent &content(SuiteContent kind) const;
   // Stable, for remote controls (docs/INTEGRATION.md): the same through a save over it and every
   // load. Made from the name (presetIdFor), so presets saved before 2.3.0, which have none, get the
   // same one at every load until it is saved.

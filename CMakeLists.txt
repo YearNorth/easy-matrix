@@ -230,10 +230,19 @@ if(EASY_MATRIX_BUILD_HARNESS)
   # The lab's "suite" section: QuickOverlay's and TimeManager's own controllers and interface
   # (obs/integration.cpp), built from their sources, so the presets talk to the real plugins'
   # code through OBS's proc handler. Their panels need OBS's frontend, which the lab has not.
-  set(EASY_MATRIX_SUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../YearNorth" CACHE PATH "Folder with QuickOverlay and TimeManager")
+  # This repository sits in the suite's folder, next to the other plugins (older checkouts: in a
+  # YearNorth folder beside it).
+  set(_suite_default "${CMAKE_CURRENT_SOURCE_DIR}/..")
+  if(NOT EXISTS "${_suite_default}/QuickOverlay")
+    set(_suite_default "${CMAKE_CURRENT_SOURCE_DIR}/../YearNorth")
+  endif()
+  set(EASY_MATRIX_SUITE_DIR "${_suite_default}" CACHE PATH "Folder with QuickOverlay, TimeManager and CuePlayer")
   set(_qo "${EASY_MATRIX_SUITE_DIR}/QuickOverlay/src")
   set(_tm "${EASY_MATRIX_SUITE_DIR}/TimeManager/src")
-  if(APPLE AND EXISTS "${_qo}/obs/integration.cpp" AND EXISTS "${_tm}/obs/integration.cpp")
+  # CuePlayer: only its model, for the state it writes; its calls are stood in by the lab (its
+  # TAKE needs OBS's media player).
+  set(_cp "${EASY_MATRIX_SUITE_DIR}/CuePlayer/src")
+  if(APPLE AND EXISTS "${_qo}/obs/integration.cpp" AND EXISTS "${_tm}/obs/integration.cpp" AND EXISTS "${_cp}/model/integration.cpp")
     find_package(Qt6 6.11 REQUIRED COMPONENTS CorePrivate)
     # One library each: both have model/integration.hpp and obs/integration.hpp.
     add_library(lab-quick-overlay STATIC
@@ -247,11 +256,17 @@ if(EASY_MATRIX_BUILD_HARNESS)
       ${_tm}/controller/timer-controller.cpp ${_tm}/controller/timer-controller.hpp ${_tm}/obs/integration.cpp)
     target_include_directories(lab-time-manager PRIVATE ${_tm})
     target_link_libraries(lab-time-manager PUBLIC Qt6::Core OBS::libobs)
-    foreach(_peer lab-quick-overlay lab-time-manager)
+    add_library(lab-cue-player STATIC ${_cp}/model/rundown.cpp ${_cp}/model/integration.cpp)
+    target_include_directories(lab-cue-player PRIVATE ${_cp})
+    target_link_libraries(lab-cue-player PUBLIC Qt6::Core)
+    foreach(_peer lab-quick-overlay lab-time-manager lab-cue-player)
       target_compile_definitions(${_peer} PRIVATE QT_NO_KEYWORDS)
     endforeach()
-    target_link_libraries(matrix-harness PRIVATE lab-quick-overlay lab-time-manager)
-    target_include_directories(matrix-harness PRIVATE "${EASY_MATRIX_SUITE_DIR}" ${_qo} ${_tm})
+    target_link_libraries(matrix-harness PRIVATE lab-quick-overlay lab-time-manager lab-cue-player)
+    target_include_directories(matrix-harness PRIVATE "${EASY_MATRIX_SUITE_DIR}" ${_qo} ${_tm} ${_cp})
     target_compile_definitions(matrix-harness PRIVATE EASY_MATRIX_LAB_SUITE)
+  else()
+    # Said out loud: without it the lab's "suite" section is not built, and its checks do not run.
+    message(WARNING "Lab: QuickOverlay, TimeManager or CuePlayer not found in EASY_MATRIX_SUITE_DIR=${EASY_MATRIX_SUITE_DIR}: no \"suite\" section")
   endif()
 endif()

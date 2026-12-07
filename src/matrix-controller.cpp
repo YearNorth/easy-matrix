@@ -257,7 +257,7 @@ void MatrixController::scheduleRefresh()
 }
 void MatrixController::discardPending()
 {
-  const bool any = model_.discard() || !programPending_.isEmpty() || pendingTitle_ || pendingTimer_;
+  const bool any = model_.discard() || !programPending_.isEmpty() || hasPendingContent();
   programPending_.clear(); // OBS's own Studio preview is left as it is: it is also the operator's.
   dropPendingContent();     // In the plugins the item stays ready: it is also the operator's.
   for (auto *o : outputs())
@@ -1554,11 +1554,12 @@ void MatrixController::removeOutput(const QString &id)
   Q_EMIT topologyChanged();
   changed();
 }
-void MatrixController::savePreset(const QString &name, const PresetContent &title, const PresetContent &timer)
+void MatrixController::savePreset(const QString &name, const PresetContents &contents)
 {
   if (!model_.savePreset(name))
     return;
-  model_.setPresetContent(name.trimmed(), title, timer);
+  for (auto kind : suiteContents)
+    model_.setPresetContent(name.trimmed(), kind, contents[size_t(kind)]);
   if (programColumn()) {
     // As for the outputs: with Preview/TAKE what is prepared, otherwise what is on air.
     Assignment program;
@@ -1617,9 +1618,9 @@ SuiteState MatrixController::suiteState(SuiteContent kind) const
 {
   return suite_ ? suite_->state(kind) : SuiteState();
 }
-void MatrixController::setPresetContent(const QString &name, const PresetContent &title, const PresetContent &timer)
+void MatrixController::setPresetContent(const QString &name, SuiteContent kind, const PresetContent &content)
 {
-  if (shuttingDown_ || !model_.setPresetContent(name, title, timer))
+  if (shuttingDown_ || !model_.setPresetContent(name, kind, content))
     return;
   Q_EMIT presetsChanged();
   changed();
@@ -1630,21 +1631,24 @@ QStringList MatrixController::missingContent(const QString &name) const
   const auto *preset = model_.preset(name);
   if (!preset)
     return missing;
-  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
-    const PresetContent &content = kind == SuiteContent::Title ? preset->title : preset->timer;
+  for (auto kind : suiteContents) {
+    const PresetContent &content = preset->content(kind);
     if (!content.isSet())
       continue;
-    const QString plugin = kind == SuiteContent::Title ? QStringLiteral("QuickOverlay") : QStringLiteral("TimeManager");
-    const SuiteState state = suiteState(kind);
-    if (!state.present || !state.item(content.id))
-      missing << QStringLiteral("%1 (%2)").arg(content.name.isEmpty() ? content.id : content.name, plugin);
+    // Gone, the plugin not there, or there but unable to go on air (a cue's file missing).
+    if (!suiteState(kind).usable(content.id))
+      missing << QStringLiteral("%1 (%2)").arg(content.name.isEmpty() ? content.id : content.name, suitePluginName(kind));
   }
   return missing;
 }
 const PresetContent *MatrixController::pendingContent(SuiteContent kind) const
 {
-  const auto &p = kind == SuiteContent::Title ? pendingTitle_ : pendingTimer_;
+  const auto &p = pending_[size_t(kind)];
   return p ? &*p : nullptr;
+}
+bool MatrixController::hasPendingContent() const
+{
+  return std::any_of(pending_.begin(), pending_.end(), [](const auto &p) { return p.has_value(); });
 }
 void MatrixController::recallContent(const Preset &preset)
 {
@@ -1652,12 +1656,11 @@ void MatrixController::recallContent(const Preset &preset)
   dropPendingContent();
   if (!suite_)
     return;
-  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
-    const PresetContent &content = kind == SuiteContent::Title ? preset.title : preset.timer;
+  for (auto kind : suiteContents) {
+    const PresetContent &content = preset.content(kind);
     if (!content.isSet())
       continue; // Not ticked: nothing goes on air.
-    const SuiteState state = suite_->state(kind);
-    if (!state.present || !state.item(content.id))
+    if (!suite_->state(kind).usable(content.id))
       continue; // Missing: said by missingContent(), and nothing done.
     if (model_.takeMode()) {
       // Prepared, as a click in the plugin's panel; on air at the TAKE.
@@ -1671,7 +1674,7 @@ void MatrixController::recallContent(const Preset &preset)
 bool MatrixController::takeContent()
 {
   bool any = false;
-  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+  for (auto kind : suiteContents) {
     auto &p = pending(kind);
     if (!p)
       continue;
@@ -1684,8 +1687,8 @@ bool MatrixController::takeContent()
 }
 void MatrixController::dropPendingContent()
 {
-  pendingTitle_.reset();
-  pendingTimer_.reset();
+  for (auto &p : pending_)
+    p.reset();
 }
 void MatrixController::deletePreset(const QString &name)
 {

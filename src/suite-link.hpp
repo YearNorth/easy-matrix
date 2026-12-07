@@ -2,7 +2,7 @@
 // Copyright (C) 2026 YearNorth
 #pragma once
 // The other plugins of the suite, as EasyMatrix's presets use them (plan, 5.6): QuickOverlay's
-// titles and TimeManager's timers, by stable id. A preset's recall prepares the ticked ones, the
+// titles, TimeManager's timers and CuePlayer's cues, by stable id. A preset's recall prepares the ticked ones, the
 // TAKE puts them on air with the outputs. No OBS here: ObsSuiteLink calls the plugins through OBS.
 #include "matrix-config.hpp"
 #include <QObject>

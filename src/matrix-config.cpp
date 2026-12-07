@@ -88,6 +88,43 @@ QVector<OutputMapping> mappingsFromJson(const QJsonValue &value)
   }
   return result;
 }
+QString suitePluginName(SuiteContent kind)
+{
+  switch (kind) {
+  case SuiteContent::Title:
+    return QStringLiteral("QuickOverlay");
+  case SuiteContent::Timer:
+    return QStringLiteral("TimeManager");
+  case SuiteContent::Cue:
+    return QStringLiteral("CuePlayer");
+  }
+  return {};
+}
+const char *contentKey(SuiteContent kind)
+{
+  switch (kind) {
+  case SuiteContent::Title:
+    return "title";
+  case SuiteContent::Timer:
+    return "timer";
+  case SuiteContent::Cue:
+    return "cue";
+  }
+  return "";
+}
+PresetContent &Preset::content(SuiteContent kind)
+{
+  return kind == SuiteContent::Title ? title : kind == SuiteContent::Timer ? timer : cue;
+}
+const PresetContent &Preset::content(SuiteContent kind) const
+{
+  return kind == SuiteContent::Title ? title : kind == SuiteContent::Timer ? timer : cue;
+}
+bool SuiteState::usable(const QString &id) const
+{
+  const SuiteItem *i = item(id);
+  return present && i && !i->missing;
+}
 const SuiteItem *SuiteState::item(const QString &id) const
 {
   for (const auto &i : items)
@@ -102,6 +139,24 @@ SuiteState suiteStateFromJson(SuiteContent kind, const QByteArray &json)
   if (o.value("api").toInt() < 1)
     return state;
   state.present = true;
+  if (kind == SuiteContent::Cue) {
+    // CuePlayer: one Player for now, in a list (players[0]); its cues with a number and a name,
+    // and missing when the file is not there: such a cue cannot go on air.
+    const QJsonArray players = o.value("players").toArray();
+    const QJsonObject player = players.isEmpty() ? QJsonObject() : players.at(0).toObject(); // None: no cues.
+    for (const auto &entry : player.value("cues").toArray()) {
+      const QJsonObject e = entry.toObject();
+      const QString id = e.value("id").toString();
+      if (id.isEmpty())
+        continue;
+      const QString number = e.value("number").toString().simplified(), name = e.value("name").toString().simplified();
+      const QString shown = number.isEmpty() ? name : name.isEmpty() ? number : number + QLatin1Char(' ') + name;
+      state.items.append({id, shown.left(256), e.value("missing").toBool()});
+    }
+    state.ready = player.value("ready").toString();
+    state.onAir = player.value("onAir").toString();
+    return state;
+  }
   // QuickOverlay: items with a title; TimeManager: timers with a name.
   const bool titles = kind == SuiteContent::Title;
   for (const auto &entry : o.value(titles ? "items" : "timers").toArray()) {
@@ -149,8 +204,8 @@ QJsonObject Configuration::toJson() const
     // Only when set: presets without a Program scene save as before.
     if (!p.program.sourceUuid.isEmpty())
       preset.insert("program", QJsonObject{{"sourceUuid", p.program.sourceUuid}, {"sourceName", p.program.sourceName}});
-    writeContent(preset, "title", p.title);
-    writeContent(preset, "timer", p.timer);
+    for (auto kind : suiteContents)
+      writeContent(preset, contentKey(kind), p.content(kind));
     saved.append(preset);
   }
   QJsonObject result{{"version", 1}, {"routes", writeRoutes(routes)}, {"presets", saved},
@@ -176,12 +231,14 @@ Configuration Configuration::fromJson(const QJsonObject &object)
     if (name.isEmpty() || names.contains(name))
       continue;
     names.insert(name);
-    Preset preset{name, readRoutes(o.value("routes")), {}, {}, {}, {}};
+    Preset preset;
+    preset.name = name;
+    preset.routes = readRoutes(o.value("routes"));
     const auto program = o.value("program").toObject();
     preset.program.sourceUuid = program.value("sourceUuid").toString();
     preset.program.sourceName = program.value("sourceName").toString().left(256);
-    preset.title = readContent(o.value("title"));
-    preset.timer = readContent(o.value("timer"));
+    for (auto kind : suiteContents)
+      preset.content(kind) = readContent(o.value(contentKey(kind)));
     // Saved before 2.3.0, damaged or twice: the one made from the name, unique as the name is.
     preset.id = o.value("id").toString().trimmed().left(64);
     if (preset.id.isEmpty() || ids.contains(preset.id))

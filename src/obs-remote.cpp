@@ -177,8 +177,8 @@ QJsonObject stateOf(const MatrixController *c)
       {"active", c->isPresetActive(p.name)},
       {"prepared", c->isPresetPrepared(p.name)},
     };
-    insertContent(preset, "title", p.title);
-    insertContent(preset, "timer", p.timer);
+    for (auto kind : suiteContents)
+      insertContent(preset, contentKey(kind), p.content(kind));
     presets.append(preset);
   }
   const bool column = c->programColumn();

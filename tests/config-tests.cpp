@@ -310,6 +310,36 @@ int main(int argc, char **argv)
       const auto read = Configuration::fromJson(older).presets[0];
       require(read.title.id == QStringLiteral("row-9") && read.title.name == QStringLiteral("Anna Neri") && !read.timer.isSet(),
               "The first build's presets read: a title shown stays ticked, a take-off is nothing ticked");
+      // CuePlayer's cue: kept as the title and the timer, under "cue", by id.
+      Preset withCue{QStringLiteral("Apertura"), {}, {}};
+      withCue.cue = {QStringLiteral("cue-1"), QStringLiteral("1 Sigla")};
+      const auto cueJson = QJsonDocument(Configuration{{}, {withCue, plain}}.toJson()).toJson();
+      const auto cueBack = Configuration::fromJson(QJsonDocument::fromJson(cueJson).object());
+      require(cueBack.presets.size() == 2 && cueBack.presets[0].cue == withCue.cue && !cueBack.presets[1].cue.isSet() &&
+                cueJson.count("\"cue\"") == 1 && cueBack.presets[0].content(SuiteContent::Cue) == withCue.cue,
+              "A preset keeps its ticked cue by id, under \"cue\"; nothing ticked saves as before");
+    }
+    {
+      // The plugins' states: QuickOverlay's and TimeManager's at the top, CuePlayer's in players[0],
+      // with the cue's number before its name and its file missing said.
+      const SuiteState cues = suiteStateFromJson(SuiteContent::Cue, R"({"api":1,"nowMs":1,"players":[{"id":"player","name":"CuePlayer",
+        "ready":"c2","onAir":"c1","cues":[{"id":"c1","number":"1","name":"Sigla","kind":"media","durationMs":95000,"end":"stop","gainDb":0},
+        {"id":"c2","number":"2","name":"Logo","kind":"image","end":"hold","gainDb":0,"missing":true},{"id":"","name":"no id"}]}]})");
+      require(cues.present && cues.items.size() == 2 && cues.items[0].name == QStringLiteral("1 Sigla") && !cues.items[0].missing &&
+                cues.items[1].missing && cues.ready == QStringLiteral("c2") && cues.onAir == QStringLiteral("c1") &&
+                cues.usable(QStringLiteral("c1")) && !cues.usable(QStringLiteral("c2")) && !cues.usable(QStringLiteral("c9")),
+              "CuePlayer's state: its cues by id, number and name, the ready and on air ones; a cue whose file is missing cannot go on air");
+      require(!suiteStateFromJson(SuiteContent::Cue, R"({"api":0})").present && !suiteStateFromJson(SuiteContent::Cue, "").present,
+              "CuePlayer not loaded: not present");
+      for (const char *none : {R"({"api":1,"players":[]})", R"({"api":1})", R"({"api":1,"players":[5]})"}) {
+        const SuiteState empty = suiteStateFromJson(SuiteContent::Cue, none);
+        require(empty.present && empty.items.isEmpty() && empty.ready.isEmpty(), "CuePlayer without a Player: there, with no cues");
+      }
+      const SuiteState titles = suiteStateFromJson(SuiteContent::Title, R"({"api":1,"ready":"r1","onAir":"","items":[{"id":"r1","title":"Luca"}]})");
+      require(titles.present && titles.usable(QStringLiteral("r1")) && titles.items[0].name == QStringLiteral("Luca") && !titles.items[0].missing,
+              "QuickOverlay's state reads as before");
+      require(suitePluginName(SuiteContent::Cue) == QStringLiteral("CuePlayer") && QByteArray(contentKey(SuiteContent::Cue)) == "cue" &&
+                suiteContents.size() == 3, "Three kinds, each with its plugin and its key");
     }
     {
       // Edge blending: zones from the overlaps, saved only when on, and a curve whose two sides

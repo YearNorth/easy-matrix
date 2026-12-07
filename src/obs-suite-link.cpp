@@ -6,19 +6,30 @@
 
 namespace matrix {
 namespace {
-const char *prefix(SuiteContent kind) { return kind == SuiteContent::Title ? "quick_overlay" : "time_manager"; }
+const char *prefix(SuiteContent kind)
+{
+  switch (kind) {
+  case SuiteContent::Title:
+    return "quick_overlay";
+  case SuiteContent::Timer:
+    return "time_manager";
+  case SuiteContent::Cue:
+    return "cue_player";
+  }
+  return "";
+}
 QByteArray name(SuiteContent kind, const char *call) { return QByteArray(prefix(kind)) + '_' + call; }
 } // namespace
 
 ObsSuiteLink::ObsSuiteLink(QObject *parent) : SuiteLink(parent)
 {
-  present(SuiteContent::Title);
-  present(SuiteContent::Timer);
+  for (auto kind : suiteContents)
+    present(kind);
 }
 ObsSuiteLink::~ObsSuiteLink()
 {
-  for (auto kind : {SuiteContent::Title, SuiteContent::Timer})
-    if (listening_[int(kind)])
+  for (auto kind : suiteContents)
+    if (listening_[size_t(kind)])
       signal_handler_disconnect(obs_get_signal_handler(), name(kind, "changed").constData(), signalled, this);
 }
 void ObsSuiteLink::signalled(void *data, calldata_t *)
@@ -34,9 +45,9 @@ bool ObsSuiteLink::present(SuiteContent kind)
   const bool speaks = answered && calldata_int(&call, "version") >= 1;
   calldata_free(&call);
   // A plugin loaded after EasyMatrix declares its signal later: listen once it is there.
-  if (speaks && !listening_[int(kind)]) {
+  if (speaks && !listening_[size_t(kind)]) {
     signal_handler_connect(obs_get_signal_handler(), name(kind, "changed").constData(), signalled, this);
-    listening_[int(kind)] = true;
+    listening_[size_t(kind)] = true;
   }
   return speaks;
 }

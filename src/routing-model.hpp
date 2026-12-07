@@ -72,7 +72,7 @@ public:
   bool deletePreset(const QString &name);
   bool setPresetProgram(const QString &name, const Assignment &program); // The Program column's part.
   // The title and the timer of the suite's other plugins (plan, 5.6).
-  bool setPresetContent(const QString &name, const PresetContent &title, const PresetContent &timer);
+  bool setPresetContent(const QString &name, SuiteContent kind, const PresetContent &content);
   const Preset *preset(const QString &name) const;
   const Preset *presetById(const QString &id) const; // By its stable id (Preset::id).
   bool isPresetActive(const QString &name) const;   // The routes on air are this preset.

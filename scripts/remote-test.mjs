@@ -12,8 +12,8 @@
 // stored. The test changes routes, recalls presets and switches between Diretta and Preview: run
 // it on a test scene collection with at least one output and two presets, never during a show.
 // The mode and every output's route on air are put back as they were at the end, except an output
-// that was black (black is not offered remotely: the test says which); a preset's title
-// and timer, if it has them, go on air and stay so. Exit code 0 when every check passes.
+// that was black (black is not offered remotely: the test says which); a preset's title,
+// timer and cue, if it has them, go on air and stay so. Exit code 0 when every check passes.
 
 import { createHash } from 'node:crypto';
 import { stdin, stdout, env, argv, exit } from 'node:process';

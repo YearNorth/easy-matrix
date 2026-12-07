@@ -12,8 +12,82 @@
 #include "TimeManager/src/controller/timer-controller.hpp"
 #include "TimeManager/src/obs/integration.hpp"
 #include "obs-suite-link.hpp"
+// CuePlayer's state as the plugin writes it (its model), behind a stand-in for its calls.
+#include "CuePlayer/src/model/integration.hpp"
+#include <QFileInfo>
 // Their texts come from their module in OBS; here the key is enough.
 extern "C" const char *obs_module_text(const char *lookup) { return lookup; }
+// CuePlayer's interface for the other plugins (its docs/INTEGRATION.md): cue_player_api, _state,
+// _prepare, _take, _clear and the cue_player_changed signal, through OBS's proc handler. Its TAKE
+// needs OBS's media player, which the lab has not; this stand-in keeps the contract: prepare makes
+// a cue ready; take puts it on air (on air already: ok, nothing done; unknown or file missing: not
+// ok), then the next cue is ready. The state is CuePlayer's own JSON, from its model.
+namespace labcue {
+cueplayer::Rundown rundown;
+bool loaded = false;
+int takes = 0, clears = 0; // Calls EasyMatrix made: never one it was not asked for.
+void changed()
+{
+  calldata_t call = {};
+  calldata_set_int(&call, "api", 1);
+  signal_handler_signal(obs_get_signal_handler(), "cue_player_changed", &call);
+  calldata_free(&call);
+}
+void install()
+{
+  static bool registered = false;
+  loaded = true;
+  if (registered)
+    return;
+  registered = true;
+  proc_handler_t *procs = obs_get_proc_handler();
+  proc_handler_add(procs, "void cue_player_api(out int version)",
+                   [](void *, calldata_t *call) { calldata_set_int(call, "version", loaded ? 1 : 0); }, nullptr);
+  proc_handler_add(procs, "void cue_player_state(out string json)", [](void *, calldata_t *call) {
+    const QByteArray json = loaded ? cueplayer::integration::stateJson(rundown, {}, 0) : QByteArray();
+    calldata_set_string(call, "json", json.constData());
+  }, nullptr);
+  proc_handler_add(procs, "void cue_player_prepare(in string id, out bool ok)", [](void *, calldata_t *call) {
+    const QString id = QString::fromUtf8(calldata_string(call, "id"));
+    const bool ok = loaded && rundown.cue(id);
+    if (ok) {
+      rundown.ready = id;
+      changed();
+    }
+    calldata_set_bool(call, "ok", ok);
+  }, nullptr);
+  proc_handler_add(procs, "void cue_player_take(in string id, out bool ok)", [](void *, calldata_t *call) {
+    ++takes;
+    QString id = QString::fromUtf8(calldata_string(call, "id"));
+    if (id.isEmpty())
+      id = rundown.ready;
+    const cueplayer::Cue *cue = loaded ? rundown.cue(id) : nullptr;
+    bool ok = false;
+    if (cue && id == rundown.onAir) {
+      ok = true;
+    } else if (cue && QFileInfo::exists(cue->path)) {
+      rundown.onAir = id;
+      if (const QString next = rundown.after(id); !next.isEmpty())
+        rundown.ready = next;
+      changed();
+      ok = true;
+    }
+    calldata_set_bool(call, "ok", ok);
+  }, nullptr);
+  proc_handler_add(procs, "void cue_player_clear(in string player)", [](void *, calldata_t *) {
+    ++clears;
+    rundown.onAir.clear();
+    changed();
+  }, nullptr);
+  signal_handler_add(obs_get_signal_handler(), "void cue_player_changed(int api)");
+}
+void uninstall()
+{
+  loaded = false;
+  rundown = {};
+  changed();
+}
+} // namespace labcue
 #endif
 #include "text.hpp"
 #include "canvas-editor.hpp"
@@ -3178,6 +3252,160 @@ int main(int argc, char **argv)
           "Without the plugins presets keep their title and timer, and recall only the outputs");
         controller->discardPending();
         controller->setTakeMode(false);
+        {
+          // CuePlayer's cue, the preset's third content: the same rules as the title and the timer.
+          QTemporaryDir media;
+          const auto file = [&](const QString &name) {
+            QFile f(media.filePath(name));
+            if (f.open(QIODevice::WriteOnly))
+              f.write("lab");
+            return f.fileName();
+          };
+          cueplayer::Cue sigla, applauso, logo;
+          sigla.id = QStringLiteral("cue-sigla");
+          sigla.number = QStringLiteral("1");
+          sigla.name = QStringLiteral("Sigla");
+          sigla.path = file(QStringLiteral("sigla.mp4"));
+          applauso.id = QStringLiteral("cue-applauso");
+          applauso.number = QStringLiteral("2");
+          applauso.name = QStringLiteral("Applauso");
+          applauso.path = file(QStringLiteral("applauso.wav"));
+          logo.id = QStringLiteral("cue-logo");
+          logo.number = QStringLiteral("3");
+          logo.name = QStringLiteral("Logo");
+          logo.path = media.filePath(QStringLiteral("logo.png")); // Not there: its file is missing.
+          labcue::rundown = {};
+          labcue::rundown.cues = {sigla, applauso, logo};
+          labcue::takes = labcue::clears = 0;
+          labcue::install();
+          controller->setSuiteLink(new matrix::ObsSuiteLink);
+          const auto cues = controller->suiteState(SuiteContent::Cue);
+          check(cues.present && cues.items.size() == 3 && cues.item(QStringLiteral("cue-sigla")) &&
+                  cues.item(QStringLiteral("cue-sigla"))->name == QStringLiteral("1 Sigla") && cues.usable(QStringLiteral("cue-sigla")) &&
+                  cues.item(QStringLiteral("cue-logo"))->missing && !cues.usable(QStringLiteral("cue-logo")),
+                "Suite: CuePlayer's cues, by stable id, number and name, and a cue whose file is missing, through OBS's proc handler");
+          // Saving: the cue ready now is offered, off at first.
+          labcue::rundown.ready = QStringLiteral("cue-sigla");
+          controller->setTakeMode(true);
+          bool cueOffered = false;
+          QTimer::singleShot(200, [&] {
+            auto *ask = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            auto *name = ask ? ask->findChild<QLineEdit *>(QStringLiteral("presetName")) : nullptr;
+            auto *cue = ask ? ask->findChild<QCheckBox *>(QStringLiteral("presetCue")) : nullptr;
+            cueOffered = name && cue && !cue->isChecked() && cue->text().contains(QStringLiteral("1 Sigla"));
+            if (name && cue) {
+              name->setText(QStringLiteral("Apertura"));
+              cue->setChecked(true);
+            }
+            if (ask)
+              ask->accept();
+          });
+          dock->findChild<QPushButton *>(QStringLiteral("savePreset"))->click();
+          check(cueOffered && presetNamed(QStringLiteral("Apertura")) && presetNamed(QStringLiteral("Apertura"))->cue.id == QStringLiteral("cue-sigla"),
+                "Saving a preset offers the cue ready in CuePlayer, off at first; ticked, the preset keeps it by id");
+          // Recalled in Preview: ready in CuePlayer, nothing on air; then the operator readies
+          // another cue by hand, and the TAKE still puts the preset's on air.
+          labcue::rundown.ready = QStringLiteral("cue-applauso");
+          controller->recallPreset(QStringLiteral("Apertura"));
+          check(labcue::rundown.ready == QStringLiteral("cue-sigla") && labcue::rundown.onAir.isEmpty() && labcue::takes == 0 &&
+                  controller->hasPendingTake() && controller->pendingContent(SuiteContent::Cue) &&
+                  !controller->pendingContent(SuiteContent::Timer),
+                "Recalled in Preview: the cue is ready in CuePlayer, nothing on air; prepared as a cue, not as a timer");
+          labcue::rundown.ready = QStringLiteral("cue-applauso");
+          controller->take();
+          check(labcue::rundown.onAir == QStringLiteral("cue-sigla") && labcue::takes == 1 && !controller->hasPendingTake(),
+                "One TAKE puts the preset's cue on air with the outputs; never the one readied by hand");
+          // Nothing ticked: no TAKE of a cue, and the one on air is not stopped.
+          controller->savePreset(QStringLiteral("Senza cue"));
+          controller->recallPreset(QStringLiteral("Senza cue"));
+          controller->take();
+          check(labcue::rundown.onAir == QStringLiteral("cue-sigla") && labcue::takes == 1 && labcue::clears == 0,
+                "A preset without a cue starts none and stops none: CuePlayer goes on on its own");
+          // Discarded: the next TAKE leaves CuePlayer alone.
+          labcue::rundown.onAir.clear();
+          controller->recallPreset(QStringLiteral("Apertura"));
+          controller->discardPending();
+          controller->take();
+          check(labcue::rundown.onAir.isEmpty() && labcue::takes == 1, "Discarded: the TAKE puts no cue on air");
+          // Direct: on air at the recall.
+          controller->setTakeMode(false);
+          controller->recallPreset(QStringLiteral("Apertura"));
+          check(labcue::rundown.onAir == QStringLiteral("cue-sigla") && labcue::takes == 2, "In Direct the recall puts the cue on air at once");
+          // The list: a third small icon, the cue named in the tooltip.
+          controller->setPresetContent(QStringLiteral("Apertura"), SuiteContent::Title, {QStringLiteral("row-luca"), QStringLiteral("Luca Verdi")});
+          controller->setPresetContent(QStringLiteral("Apertura"), SuiteContent::Timer, {QStringLiteral("timer-talk"), QStringLiteral("Intervento")});
+          settle();
+          const QPixmap two = iconsOf(QStringLiteral("Intervento 1")), three = iconsOf(QStringLiteral("Apertura"));
+          check(itemOf(QStringLiteral("Apertura")) && !three.isNull() &&
+                  three.deviceIndependentSize().width() > two.deviceIndependentSize().width() * 1.3 &&
+                  itemOf(QStringLiteral("Apertura"))->toolTip().contains(QStringLiteral("Cue: 1 Sigla")) &&
+                  !itemOf(QStringLiteral("Apertura"))->data(Qt::UserRole + 10).toBool(),
+                "In the preset list a third small icon says a preset brings a cue; the tooltip names it");
+          if (const int at = app.arguments().indexOf(QStringLiteral("--save-patterns")); at >= 0 && at + 1 < app.arguments().size() && presetList) {
+            presetList->grab().toImage().save(QDir(app.arguments()[at + 1]).filePath(QStringLiteral("preset-icons-cue.png")));
+            controller->setPresetLayout(QStringLiteral("grid"));
+            settle();
+            presetList->grab().toImage().save(QDir(app.arguments()[at + 1]).filePath(QStringLiteral("preset-icons-cue-grid.png")));
+            controller->setPresetLayout(QStringLiteral("list"));
+            settle();
+          }
+          // The preset's menu: the cues, the one whose file is missing said; chosen, the preset
+          // is marked missing and its recall skips the cue.
+          bool cueMenuSeen = false;
+          int cueMenuTries = 0;
+          std::function<void()> whenCueMenu;
+          whenCueMenu = [&] {
+            if (!QApplication::activePopupWidget() && ++cueMenuTries < 40) {
+              QTimer::singleShot(50, whenCueMenu);
+              return;
+            }
+            auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            auto *sub = menu ? menu->findChild<QMenu *>(QStringLiteral("presetMenuCue")) : nullptr;
+            QAction *chosen = nullptr, *current = nullptr;
+            for (auto *a : sub ? sub->actions() : QList<QAction *>()) {
+              if (a->text() == matrix::text("Presets.Content.FileMissing").arg(QStringLiteral("3 Logo")))
+                chosen = a;
+              if (a->text() == QStringLiteral("1 Sigla"))
+                current = a;
+            }
+            cueMenuSeen = chosen && current && current->isChecked() && sub->title() == matrix::text("Presets.Menu.Cue");
+            if (chosen)
+              chosen->trigger();
+            if (menu)
+              menu->close();
+          };
+          QTimer::singleShot(50, whenCueMenu);
+          dock->showPresetMenu(QStringLiteral("Apertura"), QPoint(100, 100));
+          settle();
+          check(cueMenuSeen && presetNamed(QStringLiteral("Apertura"))->cue.id == QStringLiteral("cue-logo"),
+                "The preset's menu lists the cues, a missing file said, and changes the cue");
+          check(controller->missingContent(QStringLiteral("Apertura")) == QStringList{QStringLiteral("3 Logo (CuePlayer)")} &&
+                  itemOf(QStringLiteral("Apertura")) && itemOf(QStringLiteral("Apertura"))->data(Qt::UserRole + 10).toBool(),
+                "A cue whose file is missing is marked missing, in orange: its TAKE would not start");
+          labcue::rundown.onAir.clear();
+          controller->setTakeMode(true);
+          controller->recallPreset(QStringLiteral("Apertura"));
+          controller->take();
+          check(labcue::rundown.onAir.isEmpty() && labcue::takes == 2 && onAirTimer() == QStringLiteral("timer-talk"),
+                "A cue whose file is missing does nothing; the timer still goes on air");
+          timers->clear();
+          overlay->clear();
+          controller->discardPending();
+          // CuePlayer not loaded: the preset keeps its cue, says it, and does nothing with it.
+          controller->setPresetContent(QStringLiteral("Apertura"), SuiteContent::Cue, {QStringLiteral("cue-sigla"), QStringLiteral("1 Sigla")});
+          labcue::uninstall();
+          controller->recallPreset(QStringLiteral("Apertura"));
+          controller->take();
+          check(presetNamed(QStringLiteral("Apertura"))->cue.id == QStringLiteral("cue-sigla") && labcue::takes == 2 &&
+                  controller->missingContent(QStringLiteral("Apertura")).contains(QStringLiteral("1 Sigla (CuePlayer)")),
+                "Without CuePlayer the preset keeps its cue, marks it missing, and recalls the rest");
+          timers->clear();
+          overlay->clear();
+          controller->setTakeMode(false);
+          controller->setSuiteLink(nullptr);
+          for (const auto &name : {QStringLiteral("Apertura"), QStringLiteral("Senza cue")})
+            controller->deletePreset(name);
+        }
         for (const auto &name : {QStringLiteral("Intervento 1"), QStringLiteral("Pausa"), QStringLiteral("Solo uscite")})
           controller->deletePreset(name);
         quickoverlay::integration::uninstall();

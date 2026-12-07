@@ -119,7 +119,7 @@ public:
   // Preview/TAKE. In direct mode a click goes on air at once, as before.
   bool takeMode() const { return model_.takeMode(); }
   void setTakeMode(bool enabled);
-  bool hasPendingTake() const { return model_.hasPending() || !programPending_.isEmpty() || pendingTitle_ || pendingTimer_; }
+  bool hasPendingTake() const { return model_.hasPending() || !programPending_.isEmpty() || hasPendingContent(); }
   float takeProgress() const; // 0 to 1 while a TAKE runs, otherwise -1.
   void take();
   const QString &transitionName() const { return model_.transitionName(); }
@@ -188,14 +188,14 @@ public:
   void openMultiview(const QString &displayId = QString());
   void closeMultiview();
   // title and timer: the QuickOverlay title and TimeManager timer ticked to go on air with the TAKE.
-  void savePreset(const QString &name, const PresetContent &title = {}, const PresetContent &timer = {});
+  void savePreset(const QString &name, const PresetContents &contents = {});
   void recallPreset(const QString &name);
   // The suite's other plugins (plan, 5.6): a preset's title and timer. Without a link, as in the
   // standalone app, presets carry none. Takes ownership.
   void setSuiteLink(SuiteLink *link);
   SuiteLink *suiteLink() const { return suite_; }
   SuiteState suiteState(SuiteContent kind) const; // Not present without the plugin.
-  void setPresetContent(const QString &name, const PresetContent &title, const PresetContent &timer);
+  void setPresetContent(const QString &name, SuiteContent kind, const PresetContent &content);
   // What a preset names that its plugin does not have (any more), as "Luca Verdi (QuickOverlay)".
   QStringList missingContent(const QString &name) const;
   // In Preview: what the next TAKE does with the title and the timer, from the last recall.
@@ -261,8 +261,10 @@ private:
   SuiteLink *suite_ = nullptr;
   // Prepared by a preset's recall in Preview, for the next TAKE: only what the preset named,
   // never what the operator prepared by hand in the plugin's own panel.
-  std::optional<PresetContent> pendingTitle_, pendingTimer_;
-  std::optional<PresetContent> &pending(SuiteContent kind) { return kind == SuiteContent::Title ? pendingTitle_ : pendingTimer_; }
+  // What the last recall in Preview prepared, by kind (suiteContents' order), for the TAKE.
+  std::array<std::optional<PresetContent>, suiteContents.size()> pending_;
+  std::optional<PresetContent> &pending(SuiteContent kind) { return pending_[size_t(kind)]; }
+  bool hasPendingContent() const;
   void recallContent(const Preset &preset);
   bool takeContent(); // True if there was something.
   void dropPendingContent();

@@ -51,14 +51,14 @@ The ids come from the state: a preset's `id` is **stable**, it stays when the pr
    "onAir":{"input":"<input id>","black":false},"next":{"input":"","black":true},"frozen":false,"canvas":""}],
  "inputs":[{"id":"program","name":"Follow Program","kind":"program"},{"id":"<uuid>","name":"Camera 1","kind":"source"}],
  "presets":[{"id":"<preset id>","name":"Talk 1","active":false,"prepared":true,
-   "title":{"id":"<QuickOverlay item id>","name":"Luca Verdi"}}],
+   "title":{"id":"<QuickOverlay item id>","name":"Luca Verdi"},"cue":{"id":"<CuePlayer cue id>","name":"1 Opening"}}],
  "program":{"column":true,"scene":"<scene uuid>","next":""}}
 ```
 
 - `mode`: `direct` or `preview`. `pendingTake`: in Preview, something waits for the TAKE. `transition`: the TAKE's transition chosen in the panel, empty for Follow Program.
 - `outputs`, in the panel's order, without the control room's screens: `running` (showing on its screen, window or network), `onAir` and `next` (only when something is prepared for it), each with `input` and `black` (an output can be black from the panel or a preset; `input` is then empty); `frozen`; `canvas`, the id of its canvas or empty.
 - `inputs`: Follow Program, then OBS's scenes and sources and EasyMatrix's custom scenes (`kind` `scene`, `source`, `wide`).
-- `presets`: `active` (the routes on air are this preset), `prepared` (the next TAKE puts it on air), and the QuickOverlay `title` and TimeManager `timer` it puts on air, each only when it has one.
+- `presets`: `active` (the routes on air are this preset), `prepared` (the next TAKE puts it on air), and the QuickOverlay `title`, TimeManager `timer` and CuePlayer `cue` it puts on air, each only when it has one.
 - A field with nothing in it is left out, never `null`: obs-websocket carries the state through OBS's own data, which has no null.
 - `program`: whether the PGM column is on, the scene on Program and the one prepared or waiting for OBS's transition (empty when none).
 
@@ -90,4 +90,4 @@ obs-websocket runs each request on a thread of its own pool. EasyMatrix carries 
 
 ## Release check
 
-`node scripts/remote-test.mjs` (Node 22 or later) calls every request and checks the answers, the errors and the event against a real OBS. It asks for the obs-websocket password and works on the scene collection open in OBS: it needs at least one output and two presets, changes routes and recalls presets, so run it on a test collection, never during a show. The mode and every output's route on air are put back as they were at the end, except an output that was black, which it names; a preset's title and timer, if it has them, go on air and stay so.
+`node scripts/remote-test.mjs` (Node 22 or later) calls every request and checks the answers, the errors and the event against a real OBS. It asks for the obs-websocket password and works on the scene collection open in OBS: it needs at least one output and two presets, changes routes and recalls presets, so run it on a test collection, never during a show. The mode and every output's route on air are put back as they were at the end, except an output that was black, which it names; a preset's title, timer and cue, if it has them, go on air and stay so.

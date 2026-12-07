@@ -55,7 +55,7 @@ constexpr int Pending = Qt::UserRole + 5;  // Crosspoint prepared for the next T
 constexpr int Prepared = Qt::UserRole + 6; // Preset that the next TAKE puts on air.
 constexpr int Kind = Qt::UserRole + 7;     // "Scena" or "Fonte", drawn in grey before the name.
 constexpr int Unavailable = Qt::UserRole + 8; // A crosspoint that cannot be: a source on Program.
-constexpr int ContentIcons = Qt::UserRole + 9;   // A preset's title and timer icons, drawn after the name.
+constexpr int ContentIcons = Qt::UserRole + 9;   // A preset's title, timer and cue icons, drawn after the name.
 constexpr int ContentMissing = Qt::UserRole + 10; // One of them is not in its plugin (any more).
 // The Program column's id among the outputs' display ids.
 const QString programColumnId = QStringLiteral("obs:program");
@@ -226,7 +226,7 @@ public:
     p->setFont(font);
     p->setPen(look::text);
     const auto name = index.data(PresetName).toString();
-    // A small icon for the title and one for the timer it brings: muted, orange when missing.
+    // A small icon for the title, the timer and the cue it brings: muted, orange when missing.
     const QPixmap icons = index.data(ContentIcons).value<QPixmap>();
     const QSizeF iconSize = icons.isNull() ? QSizeF() : icons.deviceIndependentSize();
     if (tiles_) {
@@ -333,9 +333,10 @@ const char *multiview = LINE(R"(<rect x="1.8" y="2.8" width="5.4" height="4.4" r
 const char *layers = LINE(R"(<path d="M8 2.2l6 3.1-6 3.1-6-3.1z"/><path d="M2 8.2l6 3.1 6-3.1M2 11l6 3.1 6-3.1"/>)");
 const char *options = LINE(R"(<path d="M2.5 4.5h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.6"/><circle cx="10.5" cy="11.5" r="1.6"/>)");
 const char *canvas = LINE(R"(<rect x="1.4" y="4" width="6.6" height="8" rx=".8"/><rect x="8" y="4" width="6.6" height="8" rx=".8"/>)");
-// A preset's title: a lower third on a screen. Its timer: a stopwatch.
+// A preset's title: a lower third on a screen. Its timer: a stopwatch. Its cue: play, in a circle.
 const char *title = R"(<g fill="none" stroke="COLOR" stroke-width="1.5" stroke-linejoin="round"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.2"/></g><rect fill="COLOR" x="3.6" y="8.6" width="7.4" height="2.6" rx=".6"/>)";
 const char *timer = LINE(R"(<circle cx="8" cy="9.2" r="5"/><path d="M8 9.2V6.6M6.4 2.2h3.2M12 4.9l1.1-1.1"/>)");
+const char *cue = LINE(R"(<circle cx="8" cy="8" r="6.2"/>)") R"(<path fill="COLOR" d="M6.4 5.2v5.6a.4.4 0 0 0 .62.34l4.3-2.8a.4.4 0 0 0 0-.68l-4.3-2.8a.4.4 0 0 0-.62.34z"/>)";
 // Freeze: a snowflake, the picture held still.
 const char *freeze = LINE(R"(<path d="M8 1.8v12.4M2.6 4.9l10.8 6.2M2.6 11.1l10.8-6.2M6.3 2.8L8 4.4l1.7-1.6M6.3 13.2L8 11.6l1.7 1.6"/>)");
 const char *pattern = LINE(R"(<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.2"/><path d="M5.9 2.8v10.4M10.1 2.8v10.4"/>)");
@@ -347,6 +348,30 @@ const char *undo = LINE(R"(<path d="M4.2 6.2h6.1a3.2 3.2 0 0 1 0 6.4H7"/><path d
 #undef LINE
 } // namespace icon
 // Rendered through Qt's SVG image plugin, which OBS ships. A null pixmap means it is missing.
+// What the panel says and shows for each kind a preset can bring. Keys written out in full, so the
+// locale test finds them.
+struct KindLook {
+  QString save, saveTip; // The save dialog's offer ("%1": the item's name) and its tooltip.
+  QString menu;          // The preset menu's submenu.
+  QString label;         // The tooltip's "Title: …".
+  QString objectSuffix;  // presetTitle, presetMenuTitle…
+  const char *mark;      // The preset list's small icon.
+};
+KindLook kindLook(SuiteContent kind)
+{
+  switch (kind) {
+  case SuiteContent::Title:
+    return {text("Presets.Save.Title"), text("Presets.Save.Title.Tip"), text("Presets.Menu.Title"), text("Presets.Content.Title"),
+            QStringLiteral("Title"), icon::title};
+  case SuiteContent::Timer:
+    return {text("Presets.Save.Timer"), text("Presets.Save.Timer.Tip"), text("Presets.Menu.Timer"), text("Presets.Content.Timer"),
+            QStringLiteral("Timer"), icon::timer};
+  case SuiteContent::Cue:
+    return {text("Presets.Save.Cue"), text("Presets.Save.Cue.Tip"), text("Presets.Menu.Cue"), text("Presets.Content.Cue"),
+            QStringLiteral("Cue"), icon::cue};
+  }
+  return {};
+}
 QPixmap svgPixmap(const char *body, const QColor &color, int points = 16)
 {
   const int side = points * 2; // Drawn at 2x; Qt scales it down on standard screens.
@@ -1437,25 +1462,25 @@ void MatrixDock::askPresetName()
   name->selectAll();
   form->addRow(text("Presets.Name"), name);
   layout->addLayout(form);
-  // As the filters of a LivePremier memory: the title and the timer that are ready now in
-  // QuickOverlay and TimeManager, off at first, there only when the plugin is.
+  // As the filters of a LivePremier memory: the title, the timer and the cue that are ready now in
+  // QuickOverlay, TimeManager and CuePlayer, off at first, there only when the plugin is.
   struct Offer {
     SuiteContent kind;
     QCheckBox *box = nullptr;
     PresetContent content;
   };
   QVector<Offer> offers;
-  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
+  for (auto kind : suiteContents) {
     const SuiteState state = controller_->suiteState(kind);
     // What is ready, else what is on air.
     const QString id = !state.ready.isEmpty() ? state.ready : state.onAir;
     const SuiteItem *item = state.present ? state.item(id) : nullptr;
     if (!item)
       continue;
-    Offer offer{kind, new QCheckBox((kind == SuiteContent::Title ? text("Presets.Save.Title") : text("Presets.Save.Timer")).arg(item->name)),
-                {item->id, item->name}};
-    offer.box->setObjectName(kind == SuiteContent::Title ? "presetTitle" : "presetTimer");
-    offer.box->setToolTip(kind == SuiteContent::Title ? text("Presets.Save.Title.Tip") : text("Presets.Save.Timer.Tip"));
+    const KindLook kl = kindLook(kind);
+    Offer offer{kind, new QCheckBox(kl.save.arg(item->name)), {item->id, item->name}};
+    offer.box->setObjectName(QStringLiteral("preset") + kl.objectSuffix);
+    offer.box->setToolTip(kl.saveTip);
     layout->addWidget(offer.box);
     offers.append(offer);
   }
@@ -1471,15 +1496,15 @@ void MatrixDock::askPresetName()
   layout->addWidget(buttons);
   if (ask.exec() != QDialog::Accepted)
     return;
-  PresetContent title, timer;
+  PresetContents contents;
   for (const auto &offer : offers)
     if (offer.box->isChecked())
-      (offer.kind == SuiteContent::Title ? title : timer) = offer.content;
+      contents[size_t(offer.kind)] = offer.content;
   const auto chosen = name->text().trimmed();
   if (!chosen.isEmpty())
-    requestSavePreset(chosen, title, timer);
+    requestSavePreset(chosen, contents);
 }
-void MatrixDock::requestSavePreset(const QString &name, const PresetContent &title, const PresetContent &timer)
+void MatrixDock::requestSavePreset(const QString &name, const PresetContents &contents)
 {
   const auto &saved = controller_->presets();
   const bool exists = std::any_of(saved.begin(), saved.end(), [&](const Preset &p) { return p.name == name; });
@@ -1487,7 +1512,7 @@ void MatrixDock::requestSavePreset(const QString &name, const PresetContent &tit
       text("Presets.Overwrite.Text").arg(name),
       text("Presets.Overwrite")))
     return;
-  controller_->savePreset(name, title, timer);
+  controller_->savePreset(name, contents);
   presets_->setCurrentText(name);
 }
 void MatrixDock::showPresetMenu(const QString &name, const QPoint &globalPosition)
@@ -1501,22 +1526,18 @@ void MatrixDock::showPresetMenu(const QString &name, const QPoint &globalPositio
   QMenu menu(this);
   menu.setObjectName("presetMenu");
   menu.setToolTipsVisible(true);
-  for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
-    const bool title = kind == SuiteContent::Title;
-    const PresetContent current = title ? preset->title : preset->timer;
+  for (auto kind : suiteContents) {
+    const PresetContent current = preset->content(kind);
     const SuiteState state = controller_->suiteState(kind);
-    auto *sub = menu.addMenu(title ? text("Presets.Menu.Title") : text("Presets.Menu.Timer"));
-    sub->setObjectName(title ? "presetMenuTitle" : "presetMenuTimer");
+    const KindLook kl = kindLook(kind);
+    auto *sub = menu.addMenu(kl.menu);
+    sub->setObjectName(QStringLiteral("presetMenu") + kl.objectSuffix);
     sub->setToolTipsVisible(true);
     // Without the plugin only "None" and what the preset names, so nothing is lost by a click.
     if (!state.present)
-      sub->setToolTip(text("Presets.Content.Absent").arg(title ? QStringLiteral("QuickOverlay") : QStringLiteral("TimeManager")));
+      sub->setToolTip(text("Presets.Content.Absent").arg(suitePluginName(kind)));
     auto *group = new QActionGroup(sub);
-    const auto choose = [this, name, kind](const PresetContent &content) {
-      for (const auto &p : controller_->presets())
-        if (p.name == name)
-          controller_->setPresetContent(name, kind == SuiteContent::Title ? content : p.title, kind == SuiteContent::Timer ? content : p.timer);
-    };
+    const auto choose = [this, name, kind](const PresetContent &content) { controller_->setPresetContent(name, kind, content); };
     const auto add = [&](const QString &label, const PresetContent &content, bool enabled) {
       auto *action = sub->addAction(label);
       action->setCheckable(true);
@@ -1531,7 +1552,8 @@ void MatrixDock::showPresetMenu(const QString &name, const QPoint &globalPositio
     sub->addSeparator();
     bool listed = false;
     for (const auto &item : state.items) {
-      add(item.name, {item.id, item.name}, true);
+      // A cue whose file is not there: listed, said, and its preset marked missing.
+      add(item.missing ? text("Presets.Content.FileMissing").arg(item.name) : item.name, {item.id, item.name}, true);
       listed = listed || item.id == current.id;
     }
     // Ticked but gone: shown, checked, so it can be seen and replaced.
@@ -2035,25 +2057,26 @@ void MatrixDock::updatePresets()
   const QSignalBlocker listBlocker(presetList_);
   presets_->clear();
   presetList_->clear();
-  // Asked once for every preset: what QuickOverlay and TimeManager have now.
-  const SuiteState titles = controller_->suiteState(SuiteContent::Title);
-  const SuiteState timers = controller_->suiteState(SuiteContent::Timer);
+  // Asked once for every preset: what QuickOverlay, TimeManager and CuePlayer have now.
+  std::array<SuiteState, suiteContents.size()> states;
+  for (auto kind : suiteContents)
+    states[size_t(kind)] = controller_->suiteState(kind);
   for (const auto &p : controller_->presets()) {
     presets_->addItem(p.name);
     auto *item = new QListWidgetItem(p.name);
     item->setData(PresetName, p.name);
-    // The title and timer ticked for its TAKE: two small icons; the names in the tooltip.
+    // The title, timer and cue ticked for its TAKE: small icons; the names in the tooltip.
     const QStringList missing = controller_->missingContent(p.name);
     QStringList lines{p.name};
     QVector<QPixmap> marks;
-    for (auto kind : {SuiteContent::Title, SuiteContent::Timer}) {
-      const PresetContent &c = kind == SuiteContent::Title ? p.title : p.timer;
+    for (auto kind : suiteContents) {
+      const PresetContent &c = p.content(kind);
       if (!c.isSet())
         continue;
-      const SuiteState &state = kind == SuiteContent::Title ? titles : timers;
-      const bool gone = !state.present || !state.item(c.id);
-      lines << QStringLiteral("%1: %2").arg(kind == SuiteContent::Title ? text("Presets.Content.Title") : text("Presets.Content.Timer"), c.name);
-      marks << svgPixmap(kind == SuiteContent::Title ? icon::title : icon::timer, gone ? pendingColor : look::muted, 13);
+      const bool gone = !states[size_t(kind)].usable(c.id);
+      const KindLook kl = kindLook(kind);
+      lines << QStringLiteral("%1: %2").arg(kl.label, c.name);
+      marks << svgPixmap(kl.mark, gone ? pendingColor : look::muted, 13);
     }
     if (!marks.isEmpty()) {
       // Side by side, 4 points apart, at the screen's resolution.

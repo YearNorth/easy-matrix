@@ -1,5 +1,10 @@
 # Changelog
 
+## Non ancora pubblicato
+
+- **Cue di CuePlayer nei preset**, come titolo e timer: salvando un preset la finestra offre il cue pronto in CuePlayer, spento all'inizio; con il tasto destro sul preset si sceglie **Cue** dall'elenco, oppure **Nessuno**. Il richiamo in Preview rende pronto il cue, il TAKE di EasyMatrix lo fa partire insieme a uscite, titolo e timer, in Diretta parte subito. Il preset tiene il cue per il suo codice. Un preset senza cue non ne fa partire né ne ferma. Nell'elenco dei preset una terza icona, un tasto play, arancione se il cue non c'è più, se il suo file manca o se CuePlayer non è installato: il richiamo lo salta e lo dice. Lo stato per i comandi da remoto dice anche il `cue` di ogni preset. Serve CuePlayer 0.1.0 o successivo.
+- Laboratorio: la sezione `suite` (titoli e timer nei preset con il codice vero di QuickOverlay e TimeManager) non veniva più compilata da quando il repository sta nella cartella della suite, e i suoi controlli erano saltati senza avviso. Ora trova la cartella e, se manca, CMake lo dice.
+
 ## 2.3.1 — 4 dicembre 2026
 
 - **Multiview senza sfarfallio sopra OBS su macOS.** Con **Sopra la finestra di OBS**, a ogni clic nella finestra di OBS (per esempio nella matrice) il multiview spariva per un fotogramma: macOS portava davanti OBS ed EasyMatrix lo rimetteva sopra solo dopo. Ora, in finestra sullo stesso schermo di OBS, il multiview è agganciato alla finestra di OBS e macOS li porta davanti insieme: nessun lampo, anche al primo clic dopo il multiview e alla chiusura delle Impostazioni. Agganciato, il multiview si sposta e si riduce a icona insieme alla finestra di OBS, e si può sempre spostare da solo. Su un altro schermo, o a schermo intero, resta libero come prima. Windows non cambia: lì il sistema lo teneva già sopra OBS. Provato in OBS sul Mac.

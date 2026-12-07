@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 YearNorth
 #pragma once
-// SuiteLink through OBS's global proc and signal handlers, as QuickOverlay's and TimeManager's
-// docs/INTEGRATION.md describe them: quick_overlay_* and time_manager_*, interface version 1.
+// SuiteLink through OBS's global proc and signal handlers, as QuickOverlay's, TimeManager's and
+// CuePlayer's docs/INTEGRATION.md describe them: quick_overlay_*, time_manager_* and cue_player_*,
+// interface version 1.
 #include "suite-link.hpp"
 
 struct calldata; // libobs's, as calldata_t.
@@ -20,6 +21,6 @@ public:
 private:
   bool present(SuiteContent kind); // Also listens to its signal, once it exists.
   static void signalled(void *data, ::calldata *call);
-  bool listening_[2] = {false, false};
+  std::array<bool, suiteContents.size()> listening_{};
 };
 } // namespace matrix

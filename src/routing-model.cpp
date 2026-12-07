@@ -148,7 +148,8 @@ bool RoutingModel::savePreset(const QString &name)
   const auto trimmed = name.trimmed();
   if (trimmed.isEmpty())
     return false;
-  Preset next{trimmed, {}, {}, {}, {}, {}};
+  Preset next;
+  next.name = trimmed;
   for (const auto &o : outputs_)
     next.routes.append(RoutingModel::next(*o));
   const auto p = std::find_if(presets_.begin(), presets_.end(), [&](const Preset &p) { return p.name == trimmed; });
@@ -206,13 +207,12 @@ bool RoutingModel::setPresetProgram(const QString &name, const Assignment &progr
   p->program = program;
   return true;
 }
-bool RoutingModel::setPresetContent(const QString &name, const PresetContent &title, const PresetContent &timer)
+bool RoutingModel::setPresetContent(const QString &name, SuiteContent kind, const PresetContent &content)
 {
   const auto p = std::find_if(presets_.begin(), presets_.end(), [&](const Preset &p) { return p.name == name; });
   if (p == presets_.end())
     return false;
-  p->title = title;
-  p->timer = timer;
+  p->content(kind) = content;
   return true;
 }
 const Preset *RoutingModel::presetById(const QString &id) const
