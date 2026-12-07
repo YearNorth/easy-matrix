@@ -1,6 +1,6 @@
 # EasyMatrix · compatibilità / compatibility
 
-Versione / version 2.3.1 · 4 dicembre 2026
+Versione / version 2.4.0 · 7 dicembre 2026
 
 OBS di riferimento / reference OBS: **33.0.1, Qt 6.11.1 ([release](https://github.com/obsproject/obs-studio/releases/tag/33.0.1))**.
 
@@ -10,9 +10,9 @@ Livelli di prova / test levels: **provato su hardware** (macchina vera, prodotto
 
 | Sistema / System | Pacchetto / Package | Prova / Tested | Note / Notes |
 | --- | --- | --- | --- |
-| macOS 13+ Apple Silicon, OBS 33.0.1 arm64 | `EasyMatrix-2.3.1-macOS-arm64.zip` | **provato su hardware** / **tried on hardware** | Laboratorio completo su macOS 26.4, Apple M5, OpenGL e Metal (332 controlli), e uso in OBS; il multiview agganciato a OBS provato in OBS dall'autore il 4 dicembre 2026. / Full lab on macOS 26.4, Apple M5, OpenGL and Metal (332 checks), and use in OBS; the multiview tied to OBS tried in OBS by the author on 4 December 2026. |
-| Windows 10/11 x64, OBS 33.0.1 x64 | `EasyMatrix-2.3.1-Windows-x64.zip` | **verifica statica** / **static check** | La 2.3.1 cambia solo il multiview su macOS e non è provata su un PC; la 2.3.0 è stata provata dall'autore su un PC Windows x64 con OBS 33.0.1, nessun problema (dicembre 2026). Importazioni della DLL verificate contro OBS 33.0.1. / 2.3.1 only changes the multiview on macOS and is not tried on a PC; 2.3.0 was tried by the author on a Windows x64 PC with OBS 33.0.1, no problems (December 2026). DLL imports checked against OBS 33.0.1. |
-| Windows 11 ARM, OBS 33.0.1 ARM64 nativo / native | `EasyMatrix-2.3.1-Windows-arm64.zip` | **verifica statica** / **static check** | La 2.3.1 non è provata; la 2.3.0 è stata provata in OBS 33.0.1 ARM64 su Windows 11 ARM in macchina virtuale. Importazioni della DLL verificate contro OBS 33.0.1. / 2.3.1 is not tried; 2.3.0 was tried in OBS 33.0.1 ARM64 on Windows 11 ARM in a virtual machine. DLL imports checked against OBS 33.0.1. |
+| macOS 13+ Apple Silicon, OBS 33.0.1 arm64 | `EasyMatrix-2.4.0-macOS-arm64.zip` | **provato su hardware** / **tried on hardware** | Laboratorio completo su macOS 26.4, Apple M5, OpenGL e Metal (358 controlli), e uso in OBS; il cue di CuePlayer nei preset provato in OBS dall'autore il 7 dicembre 2026. / Full lab on macOS 26.4, Apple M5, OpenGL and Metal (358 checks), and use in OBS; the CuePlayer cue in presets tried in OBS by the author on 7 December 2026. |
+| Windows 10/11 x64, OBS 33.0.1 x64 | `EasyMatrix-2.4.0-Windows-x64.zip` | **verifica statica** / **static check** | La 2.4.0 non è provata su un PC; la 2.3.0 è stata provata dall'autore su un PC Windows x64 con OBS 33.0.1, nessun problema (dicembre 2026). Importazioni della DLL verificate contro OBS 33.0.1. / 2.4.0 is not tried on a PC; 2.3.0 was tried by the author on a Windows x64 PC with OBS 33.0.1, no problems (December 2026). DLL imports checked against OBS 33.0.1. |
+| Windows 11 ARM, OBS 33.0.1 ARM64 nativo / native | `EasyMatrix-2.4.0-Windows-arm64.zip` | **verifica statica** / **static check** | La 2.4.0 non è provata; la 2.3.0 è stata provata in OBS 33.0.1 ARM64 su Windows 11 ARM in macchina virtuale. Importazioni della DLL verificate contro OBS 33.0.1. / 2.4.0 is not tried; 2.3.0 was tried in OBS 33.0.1 ARM64 on Windows 11 ARM in a virtual machine. DLL imports checked against OBS 33.0.1. |
 | Mac Intel, Linux | — | — | Nessun pacchetto. / No package. |
 
 ## Funzioni provate a parte / Features tried separately
@@ -20,6 +20,7 @@ Livelli di prova / test levels: **provato su hardware** (macchina vera, prodotto
 | Funzione / Feature | macOS | Windows x64 | Windows ARM64 |
 | --- | --- | --- | --- |
 | Comandi da remoto / Remote commands (obs-websocket 5.7.6) | **provato su hardware** / **tried on hardware**: `scripts/remote-test.mjs`, 50 controlli; `RouteProgram` solo con la colonna PGM spenta / 50 checks; `RouteProgram` only with the PGM column off | **non provato** / **not tried** | **non provato** / **not tried** |
+| Cue di CuePlayer nei preset / CuePlayer cue in presets (CuePlayer 0.1.0) | **provato su hardware** / **tried on hardware**: in OBS dall'autore, 7 dicembre 2026; sezione `suite` del laboratorio / in OBS by the author, 7 December 2026; lab section `suite` | **non provato** / **not tried** | **non provato** / **not tried** |
 
 ## Limiti / Limits
 
@@ -35,7 +36,7 @@ Livelli di prova / test levels: **provato su hardware** (macchina vera, prodotto
 
 ### Installazione Windows
 
-Il pacchetto segue l'architettura di OBS, non quella del PC. Su Windows ARM: OBS ARM64 nativo (pacchetto `Windows-arm64` di OBS) → `EasyMatrix-2.3.1-Windows-arm64.zip`; OBS x64 in emulazione (per esempio installato con l'installer `.exe`, che OBS distribuisce solo per x64) → `EasyMatrix-2.3.1-Windows-x64.zip`. In Gestione attività → Dettagli, la colonna **Architettura** di `obs64.exe` indica ARM64 o x64.
+Il pacchetto segue l'architettura di OBS, non quella del PC. Su Windows ARM: OBS ARM64 nativo (pacchetto `Windows-arm64` di OBS) → `EasyMatrix-2.4.0-Windows-arm64.zip`; OBS x64 in emulazione (per esempio installato con l'installer `.exe`, che OBS distribuisce solo per x64) → `EasyMatrix-2.4.0-Windows-x64.zip`. In Gestione attività → Dettagli, la colonna **Architettura** di `obs64.exe` indica ARM64 o x64.
 
 Layout nuovo: `%ProgramData%\obs-studio\plugins\easy-matrix\easy-matrix.dll`, con `data` accanto. Portable: `<OBS>\plugins\easy-matrix\easy-matrix.dll`. La vecchia installazione in `obs-plugins/64bit` è legacy; la documentazione OBS ne prevede la rimozione dal caricamento dalla 34. [Percorsi e struttura ufficiali](https://obsproject.com/kb/legacy-plugin-developer-info).
 
