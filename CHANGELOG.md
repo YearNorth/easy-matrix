@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1 — 15 dicembre 2026
+
+- **Un comando da remoto che risponde `busy` non viene più eseguito dopo.** Se l'interfaccia di OBS restava occupata più di 2 secondi (per esempio mentre carica una collezione di scene), la richiesta rispondeva `busy`, «non è stato fatto niente», ma il comando partiva lo stesso appena OBS si liberava, magari già nella collezione nuova; ripremuto il pulsante in Companion, partiva due volte. Ora un comando che ha risposto `busy` o `not-available` non viene mai eseguito, come dice `docs/INTEGRATION.md`. La stessa correzione è in QuickOverlay 1.2.2, TimeManager 1.2.2 e CuePlayer 0.1.2.
+- Provato con un programma di prova sul codice stesso (OBS occupato 3 secondi: risposta `busy` e nessun comando eseguito; OBS libero: eseguito una volta); il caso `busy` non è provato in OBS. Laboratorio completo superato (358 controlli, OpenGL e Metal).
+
 ## 2.4.0 — 7 dicembre 2026
 
 - **Cue di CuePlayer nei preset**, come titolo e timer: salvando un preset la finestra offre il cue pronto in CuePlayer, spento all'inizio; con il tasto destro sul preset si sceglie **Cue** dall'elenco, oppure **Nessuno**. Il richiamo in Preview rende pronto il cue, il TAKE di EasyMatrix lo fa partire insieme a uscite, titolo e timer, in Diretta parte subito. Il preset tiene il cue per il suo codice. Un preset senza cue non ne fa partire né ne ferma. Nell'elenco dei preset una terza icona, un tasto play, arancione se il cue non c'è più, se il suo file manca o se CuePlayer non è installato: il richiamo lo salta e lo dice. Lo stato per i comandi da remoto dice anche il `cue` di ogni preset. Serve CuePlayer 0.1.0 o successivo.
